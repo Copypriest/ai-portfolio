@@ -24,7 +24,7 @@
         },
         "options": {}
       },
-      "id": "fbbeebe6-3347-45e8-aa88-d090792505f7",
+      "id": "647acab7-268f-45f0-a66b-7cf246c189ad",
       "name": "Submit blog post",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
@@ -32,7 +32,7 @@
         0,
         0
       ],
-      "webhookId": "2972a04b-4208-4c89-b506-04b6f6650fc1"
+      "webhookId": "33086691-1f5f-4313-a95d-2cb9a747c91a"
     },
     {
       "parameters": {
@@ -46,7 +46,7 @@
           }
         }
       },
-      "id": "5d0a9f4e-645c-4a9f-992d-18fd7f00cff6",
+      "id": "e0157ebf-0c8f-4332-85ae-19ac79c89ccf",
       "name": "Fetch article",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -58,9 +58,9 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// n8n Code node: \"Clean article + build Claude request\" (mode: Run Once for Each Item)\nconst form = $('Submit blog post').item.json;\nconst html = String($json.html || '');\n\nconst pick = (re) => { const m = html.match(re); return m ? m[1] : ''; };\nconst strip = (s) => s\n  .replace(/<(script|style|noscript|svg|nav|footer|header|form|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<br\\s*\\/?>|<\\/(p|h[1-6]|li|tr|div)>/gi, '\\n')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '\"')\n  .replace(/&#39;|&rsquo;|&lsquo;/g, \"'\").replace(/&ldquo;|&rdquo;/g, '\"')\n  .replace(/[ \\t]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n\\n').trim();\n\nconst title = strip(pick(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/i)) || strip(pick(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)) || 'Untitled article';\nconst main = pick(/<article[^>]*>([\\s\\S]*?)<\\/article>/i) || pick(/<main[^>]*>([\\s\\S]*?)<\\/main>/i) || pick(/<body[^>]*>([\\s\\S]*?)<\\/body>/i) || html;\nconst text = strip(main).slice(0, 15000);\n\nif (text.length < 300) {\n  throw new Error('Could not extract enough article text from ' + form['Blog post URL'] + '. The page may be blocked or built with JavaScript.');\n}\n\nconst system = [\n  'You are a senior B2B content marketer. You turn one blog article into a ready-to-publish content pack.',\n  'Rules:',\n  '- Stay faithful to the article. Never invent statistics, quotes, customers or results that are not in the text.',\n  '- Write like a person, not a brand robot. Short sentences. No em dashes. No hashtags walls (max 3 hashtags on LinkedIn, none on X).',\n  '- Avoid filler phrases such as \"in today\\'s fast-paced world\", \"game-changer\", \"unlock\", \"delve\", \"elevate\".',\n  '- Every X post must be 280 characters or fewer.',\n  '- If a call to action link is provided, use it once in each format.',\n  'Return ONLY valid JSON, no markdown fences, in exactly this shape:',\n  '{\"linkedin_post\": string, \"x_thread\": [string, ...4 to 6 posts], \"newsletter\": {\"subject\": string, \"preview_text\": string, \"body\": string}, \"pull_quote\": string}'\n].join('\\n');\n\nconst user = [\n  'Article title: ' + title,\n  'Article URL: ' + form['Blog post URL'],\n  'Audience: ' + (form['Audience'] || 'small business owners and marketers'),\n  'Call to action link: ' + (form['Call to action link'] || form['Blog post URL']),\n  '',\n  'Article text:',\n  '\"\"\"',\n  text,\n  '\"\"\"'\n].join('\\n');\n\nreturn {\n  json: {\n    title,\n    sourceUrl: form['Blog post URL'],\n    claudeRequest: {\n      model: 'claude-sonnet-5-5',\n      max_tokens: 2000,\n      system,\n      messages: [{ role: 'user', content: user }]\n    }\n  }\n};\n"
+        "jsCode": "// n8n Code node: \"Clean article + build Claude request\" (mode: Run Once for Each Item)\nconst form = $('Submit blog post').item.json;\nconst html = String($json.html || '');\n\nconst pick = (re) => { const m = html.match(re); return m ? m[1] : ''; };\nconst strip = (s) => s\n  .replace(/<(script|style|noscript|svg|nav|footer|header|form|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<br\\s*\\/?>|<\\/(p|h[1-6]|li|tr|div)>/gi, '\\n')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '\"')\n  .replace(/&#39;|&rsquo;|&lsquo;/g, \"'\").replace(/&ldquo;|&rdquo;/g, '\"')\n  .replace(/[ \\t]+/g, ' ').replace(/\\n\\s*\\n+/g, '\\n\\n').trim();\n\nconst title = strip(pick(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/i)) || strip(pick(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)) || 'Untitled article';\nconst main = pick(/<article[^>]*>([\\s\\S]*?)<\\/article>/i) || pick(/<main[^>]*>([\\s\\S]*?)<\\/main>/i) || pick(/<body[^>]*>([\\s\\S]*?)<\\/body>/i) || html;\nconst text = strip(main).slice(0, 15000);\n\nif (text.length < 300) {\n  throw new Error('Could not extract enough article text from ' + form['Blog post URL'] + '. The page may be blocked or built with JavaScript.');\n}\n\nconst system = [\n  'You are a senior B2B content marketer. You turn one blog article into a ready-to-publish content pack.',\n  'Rules:',\n  '- Stay faithful to the article. Never invent statistics, quotes, customers or results that are not in the text.',\n  '- Write like a person, not a brand robot. Short sentences. No em dashes. No hashtags walls (max 3 hashtags on LinkedIn, none on X).',\n  '- Avoid filler phrases such as \"in today\\'s fast-paced world\", \"game-changer\", \"unlock\", \"delve\", \"elevate\".',\n  '- Every X post must be 280 characters or fewer.',\n  '- If a call to action link is provided, use it once in each format.',\n  'Return ONLY valid JSON, no markdown fences, in exactly this shape:',\n  '{\"linkedin_post\": string, \"x_thread\": [string, ...4 to 6 posts], \"newsletter\": {\"subject\": string, \"preview_text\": string, \"body\": string}, \"pull_quote\": string}'\n].join('\\n');\n\nconst user = [\n  'Article title: ' + title,\n  'Article URL: ' + form['Blog post URL'],\n  'Audience: ' + (form['Audience'] || 'small business owners and marketers'),\n  'Call to action link: ' + (form['Call to action link'] || form['Blog post URL']),\n  '',\n  'Article text:',\n  '\"\"\"',\n  text,\n  '\"\"\"'\n].join('\\n');\n\nreturn {\n  json: {\n    title,\n    sourceUrl: form['Blog post URL'],\n    claudeRequest: {\n      model: 'claude-sonnet-5-5',\n      max_tokens: 4096,\n      system,\n      messages: [{ role: 'user', content: user }]\n    }\n  }\n};\n"
       },
-      "id": "79c919b4-513b-4c58-b27a-b7fcc037b83f",
+      "id": "41e3d12c-00fb-431f-97bc-52f27b91b787",
       "name": "Clean article + build Claude request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -91,7 +91,7 @@
           "timeout": 120000
         }
       },
-      "id": "de1af03f-9ed4-4d82-b820-0cdf97403cde",
+      "id": "d740d2b0-a6b5-4861-9a3c-2c092553d593",
       "name": "Claude: write content pack",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -106,9 +106,9 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// n8n Code node: \"Parse Claude output\" (mode: Run Once for Each Item)\nconst meta = $('Clean article + build Claude request').item.json;\nconst raw = (($json.content || []).find(b => b.type === 'text') || {}).text || '';\nconst cleaned = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n\nlet pack;\ntry { pack = JSON.parse(cleaned); }\ncatch (e) { throw new Error('Claude did not return valid JSON. First 300 characters: ' + raw.slice(0, 300)); }\n\nconst missing = ['linkedin_post', 'x_thread', 'newsletter', 'pull_quote'].filter(k => !(k in pack));\nif (missing.length) throw new Error('Missing fields in Claude output: ' + missing.join(', '));\n\nconst xPosts = (pack.x_thread || []).map(p => String(p).replace(/\\s*\\u2014\\s*/g, ', '));\nconst tooLong = xPosts.filter(p => p.length > 280).length;\nconst fix = s => String(s).replace(/\\s*\\u2014\\s*/g, ', ');\n\nconst today = new Date();\nconst stamp = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');\n\nconst docBody = [\n  'Content pack for: ' + meta.title,\n  'Source: ' + meta.sourceUrl,\n  'Generated: ' + stamp + (tooLong ? '   Check: ' + tooLong + ' X post(s) over 280 characters' : ''),\n  '',\n  'LINKEDIN POST',\n  fix(pack.linkedin_post),\n  '',\n  'X THREAD',\n  xPosts.map((p, i) => (i + 1) + '/ ' + p).join('\\n\\n'),\n  '',\n  'NEWSLETTER',\n  'Subject: ' + fix(pack.newsletter.subject),\n  'Preview: ' + fix(pack.newsletter.preview_text),\n  '',\n  fix(pack.newsletter.body),\n  '',\n  'PULL QUOTE',\n  fix(pack.pull_quote)\n].join('\\n');\n\nreturn { json: { docTitle: 'Content pack - ' + meta.title + ' - ' + stamp, docBody, xPostsOverLimit: tooLong } };\n"
+        "jsCode": "// n8n Code node: \"Parse Claude output\" (mode: Run Once for Each Item)\nconst meta = $('Clean article + build Claude request').item.json;\nif ($json.stop_reason === 'max_tokens') throw new Error('Claude hit the max_tokens limit. Raise max_tokens in the Clean article node.');\nconst raw = (($json.content || []).find(b => b.type === 'text') || {}).text || '';\nconst cleaned = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n\nlet pack;\ntry { pack = JSON.parse(cleaned); }\ncatch (e) { throw new Error('Claude did not return valid JSON. First 300 characters: ' + raw.slice(0, 300)); }\n\nconst missing = ['linkedin_post', 'x_thread', 'newsletter', 'pull_quote'].filter(k => !(k in pack));\nif (missing.length) throw new Error('Missing fields in Claude output: ' + missing.join(', '));\n\nconst xPosts = (pack.x_thread || []).map(p => String(p).replace(/\\s*\\u2014\\s*/g, ', '));\nconst tooLong = xPosts.filter(p => p.length > 280).length;\nconst fix = s => String(s).replace(/\\s*\\u2014\\s*/g, ', ');\n\nconst today = new Date();\nconst stamp = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');\n\nconst docBody = [\n  'Content pack for: ' + meta.title,\n  'Source: ' + meta.sourceUrl,\n  'Generated: ' + stamp + (tooLong ? '   Check: ' + tooLong + ' X post(s) over 280 characters' : ''),\n  '',\n  'LINKEDIN POST',\n  fix(pack.linkedin_post),\n  '',\n  'X THREAD',\n  xPosts.map((p, i) => (i + 1) + '/ ' + p).join('\\n\\n'),\n  '',\n  'NEWSLETTER',\n  'Subject: ' + fix(pack.newsletter.subject),\n  'Preview: ' + fix(pack.newsletter.preview_text),\n  '',\n  fix(pack.newsletter.body),\n  '',\n  'PULL QUOTE',\n  fix(pack.pull_quote)\n].join('\\n');\n\nreturn { json: { docTitle: 'Content pack - ' + meta.title + ' - ' + stamp, docBody, xPostsOverLimit: tooLong } };\n"
       },
-      "id": "13b1d1f0-7c8b-4ea1-8f70-3536781e9425",
+      "id": "6ad0b889-e4a3-4ae2-90fa-7d9acecb02a0",
       "name": "Parse Claude output",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -122,7 +122,7 @@
         "folderId": "default",
         "title": "={{ $json.docTitle }}"
       },
-      "id": "d318642b-12c6-47f6-95c8-f8945e1d9d37",
+      "id": "1f62b3fb-0d70-462e-9c29-b2c67c78d9e9",
       "name": "Create Google Doc",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
@@ -144,7 +144,7 @@
           ]
         }
       },
-      "id": "f8a0260f-9f93-4373-aa05-8fa46fda0019",
+      "id": "2f95e785-035b-4641-b96b-e67353b5681b",
       "name": "Write content pack",
       "type": "n8n-nodes-base.googleDocs",
       "typeVersion": 2,
@@ -159,7 +159,7 @@
         "height": 240,
         "content": "## Setup (about 5 minutes)\n1. **Claude node**: create a Header Auth credential. Name: `x-api-key`. Value: your Anthropic API key.\n2. **Both Google Docs nodes**: connect your Google account.\n3. Activate the workflow, open the form URL from the trigger node, paste a blog post URL.\n\nThe model is set in the Code node (`claude-sonnet-5-5`). Bad pages or bad model output stop the run with a plain error message."
       },
-      "id": "265b0d37-8315-4112-a5a4-6726c796711a",
+      "id": "89920d56-b856-4cd7-98f1-5ecca2963283",
       "name": "Setup notes",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
