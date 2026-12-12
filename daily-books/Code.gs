@@ -39,7 +39,7 @@ function setup() {
   if (!st) {
     st = ss.insertSheet('Settings');
     st.appendRow(['Setting', 'Value']);
-    st.appendRow(['Business name', 'Adaeze Stores']);
+    st.appendRow(['Business name', 'DEGPERFCTIONS']);
     st.appendRow(['Owner email', Session.getEffectiveUser().getEmail()]);
     st.appendRow(['Close time (hour, 0-23)', 20]);
     st.setFrozenRows(1);
