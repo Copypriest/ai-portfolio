@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily books</title>
+<meta name="description" content="Record a business's income and expenses from any phone or computer, see today's profit, and get a close-of-day summary by email. Data is kept in the owner's Google Sheet.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily books">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f8,#070f26);--panel:light-dark(#fff,#0e1a3d);--ink:light-dark(#0b1f4b,#e9edf8);--mute:light-dark(#56637f,#9aa6c4);--line:light-dark(#dde3ef,#22305a);--band:#0b1f4b;--acc:#e0115f;--inc:light-dark(#1d4ed8,#7ea2ff);--soft:light-dark(#f5f7fc,#132150)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:20px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+.panel{background:var(--panel);border-radius:14px;padding:18px;border:1px solid var(--line)}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--panel);min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.mute{color:var(--mute);font-size:14px}
+.primary{background:var(--band);color:#fff;border-color:var(--band)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--band);color:#fff;padding:24px}
+.gate .card{width:min(400px,100%);text-align:center}
+.gate h1{font-size:clamp(32px,8vw,44px);margin:14px 0 6px}
+.gate p{color:#b9c4e4;margin:0 0 20px}
+.gate input{background:#13265a;border-color:#2b3f78;color:#fff;text-align:center}
+.dots{display:flex;gap:14px;justify-content:center;margin:8px 0 18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #b9c4e4}
+.dots i.on{background:#fff;border-color:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{background:#13265a;border-color:#2b3f78;color:#fff;font-size:24px;min-height:62px;border-radius:14px}
+.gate .err{color:#ff9cbf;min-height:24px;margin:10px 0 0}
+.logo{width:64px;height:64px;border-radius:16px}
+</style>
+<section class="gate" id="connect" hidden>
+  <div class="card">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Daily books</h1>
+    <p>Connect this app to the business's Google Sheet. Paste the web app link from Apps Script.</p>
+    <form id="connForm"><input id="connUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button class="primary" style="width:100%;margin-top:12px;background:var(--acc);border-color:var(--acc)">Connect</button></form>
+    <p class="err" id="connErr" role="status"></p>
+  </div>
+</section>
+<section class="gate" id="login" hidden>
+  <div class="card">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1 id="loginBiz">Daily books</h1>
+    <p>Enter your PIN</p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+    <p class="err" id="loginErr" role="status"></p>
+    <button id="changeBiz" style="background:transparent;color:#b9c4e4;border:0;margin-top:6px">Connect a different business</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+<style>
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 84px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px)}
+header .mute{color:#b9c4e4}
+.chip{display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+#installBtn{background:var(--acc);border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:-64px}
+.kpi .big{font-size:clamp(28px,4vw,38px);margin-top:6px}
+.kpi.net{background:var(--acc);border-color:var(--acc);color:#fff}
+.kpi.net .mute{color:#ffd6e5}
+#status{margin:10px 0 0;min-height:20px}
+</style>
+<header>
+  <div class="wrap">
+    <div><div class="mute" id="today"></div><h1 id="bizName">Daily books</h1></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="chip" id="who"></span>
+      <button id="installBtn" hidden>Install app</button>
+      <button id="settingsBtn" hidden>Settings</button>
+      <button id="logout">Lock</button>
+    </div>
+  </div>
+</header>
+<section class="wrap">
+  <div class="kpis">
+    <div class="panel kpi"><div class="mute">Money in today</div><div class="big" id="kInc">₦0</div><div class="mute" id="kIncN"></div></div>
+    <div class="panel kpi"><div class="mute">Money out today</div><div class="big" id="kExp">₦0</div><div class="mute" id="kExpN"></div></div>
+    <div class="panel kpi net"><div class="mute">Profit today</div><div class="big" id="kNet">₦0</div><div class="mute" id="kNetN"></div></div>
+  </div>
+  <p class="mute" id="status" role="status"></p>
+  <p class="mute" id="iosHint" hidden>To install: tap the Share button in Safari, then <b>Add to Home Screen</b>.</p>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;margin-top:8px;align-items:start}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px;margin-bottom:12px}
+.seg button{border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg button[data-t=income][aria-pressed=true]{color:var(--inc)}
+.seg button[data-t=expense][aria-pressed=true]{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px 12px}
+#save{width:100%;margin-top:14px;font-size:17px}
+#amount{font-size:22px;font-weight:700}
+#sumText{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;margin:0 0 12px;font:15px/1.55 "Red Hat Text",sans-serif}
+.week{display:grid;gap:6px;margin-top:6px}
+.wk{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center;font-size:13px}
+.wk .bars{display:grid;gap:2px}
+.wk i{display:block;height:8px;border-radius:4px;min-width:2px}
+.wk i.a{background:var(--inc)}.wk i.b{background:var(--acc)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="wrap two">
+  <form class="panel" id="form" autocomplete="off">
+    <h2>Record an entry</h2>
+    <div class="seg" role="group" aria-label="Entry type">
+      <button type="button" data-t="income" aria-pressed="true">Money in</button>
+      <button type="button" data-t="expense" aria-pressed="false">Money out</button>
+    </div>
+    <div style="margin-bottom:10px"><label for="amount">Amount (₦)</label><input id="amount" inputmode="decimal" placeholder="0" required></div>
+    <div class="grid2">
+      <div><label for="cat">Category</label><select id="cat"></select></div>
+      <div><label for="method">Paid by</label><select id="method"></select></div>
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><label for="note">Note</label><input id="note" placeholder="e.g. 3 cartons of soap" maxlength="140"></div>
+    </div>
+    <button id="save" class="primary" type="submit">Save entry</button>
+    <p class="mute" id="formMsg" role="status" style="margin:8px 0 0"></p>
+  </form>
+  <div class="panel">
+    <h2>Close-of-day summary</h2>
+    <pre id="sumText">Loading…</pre>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button id="copySum">Copy summary</button>
+      <button id="sendNow" hidden>Email it now</button>
+      <span class="mute" id="sendNote"></span>
+    </div>
+    <h2 style="margin-top:22px">Last 7 days</h2>
+    <div class="week" id="week"></div>
+    <div class="legend"><span><b style="background:var(--inc)"></b>Money in</span><span><b style="background:var(--acc)"></b>Money out</span></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.filters .pill{min-height:40px;border-radius:999px}
+.filters .pill[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.filters input,.filters select{width:auto;flex:1 1 160px}
+.pTot{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:10px;font-size:15px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.amt,th.amt{text-align:right}td.amt{font-weight:700;white-space:nowrap}
+.in{color:var(--inc)}.out{color:var(--acc)}
+.del{min-height:36px;padding:0 10px;font-size:14px;color:var(--mute)}
+.cats{display:grid;gap:8px}
+.cr{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.cr i{display:block;height:12px;border-radius:6px;background:var(--acc)}
+#sampleBar{gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;background:var(--soft);padding:8px 12px;border-radius:10px;display:flex}
+@media(max-width:600px){td.amt{text-align:start}}
+</style>
+<section class="wrap two" style="margin-top:16px">
+  <div class="panel" style="grid-column:1/-1">
+    <h2>All entries</h2>
+    <div id="sampleBar" hidden><span class="mute">These are sample entries for the demo.</span><button id="clearSample" hidden>Remove sample entries</button></div>
+    <div class="filters">
+      <button class="pill" data-p="today" aria-pressed="true">Today</button>
+      <button class="pill" data-p="week" aria-pressed="false">7 days</button>
+      <button class="pill" data-p="month" aria-pressed="false">This month</button>
+      <button class="pill" data-p="all" aria-pressed="false">All</button>
+      <select id="fType" aria-label="Type"><option value="">In and out</option><option value="income">Money in</option><option value="expense">Money out</option></select>
+      <input id="q" type="search" placeholder="Search notes, categories, staff" aria-label="Search">
+    </div>
+    <div class="pTot" id="pTot"></div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Paid by</th><th>Recorded by</th><th class="amt">Amount</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="mute" id="empty" hidden>No entries in this period yet.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="copyCsv">Copy as CSV (for Excel)</button><button id="refresh">Refresh</button></div>
+  </div>
+  <div class="panel" style="grid-column:1/-1">
+    <h2>Where the money went</h2>
+    <p class="mute" id="catLabel" style="margin-top:-6px"></p>
+    <div class="cats" id="cats"></div>
+  </div>
+</section>
+
+<style>
+dialog{border:0;border-radius:16px;padding:22px;background:var(--panel);color:var(--ink);width:min(460px,92vw)}
+dialog::backdrop{background:rgba(7,15,38,.55)}
+dialog .f{margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.toast button{background:transparent;color:#fff;border-color:rgba(255,255,255,.4);min-height:38px}
+footer{padding:28px 0 40px}
+</style>
+<dialog id="dlg"><form id="setForm">
+  <h2>Business settings</h2>
+  <div class="f"><label for="sName">Business name</label><input id="sName" maxlength="60"></div>
+  <div class="f"><label for="sEmail">Email the daily summary to</label><input id="sEmail" type="email" maxlength="120"></div>
+  <div class="f"><label for="sHour">Send it at</label><select id="sHour"></select></div>
+  <div class="f"><label>Staff link</label><div style="display:flex;gap:8px"><input id="staffLink" readonly><button type="button" id="copyLink">Copy</button></div><p class="mute" style="margin:6px 0 0">Send this to staff. They open it, enter their PIN and install the app. Staff names and PINs are in the Staff tab of your Google Sheet.</p></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="setCancel">Cancel</button><button class="primary">Save</button></div>
+</form></dialog>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undo">Undo</button></div>
+<footer class="wrap mute">Entries are saved to the business's own Google Sheet. Everyone signed in to this business sees the same figures.</footer>
+</div>
+
+<script>
+{
+const INC=["Sales","Services","Customer deposit","Transfer in","Other income"];
+const EXP=["Stock and inventory","Rent","Salaries and wages","Fuel and generator","Transport and delivery","Electricity and utilities","Data and airtime","Marketing","Supplies","Repairs","Other expense"];
+const METHODS=["Cash","Bank transfer","POS","Card","Mobile money"];
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const naira=new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
+const money=n=>naira.format(Math.round(n||0));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const nice=s=>parse(s).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const today=()=>ymd(new Date());
+const urlOf=id=>`https://script.google.com/macros/s/${id}/exec`;
+const idOf=u=>{const m=String(u||"").trim().match(/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([\w-]{20,})\/exec\/?$/);return m?m[1]:(/^[\w-]{20,}$/.test(String(u||"").trim())?String(u).trim():null)};
+
+let bizId=null,pin=null,me=null,entries=[],settings={},type="income",period="today",lastDeleted=null,busy=false;
+
+async function call(action,extra={}){
+  const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra})});
+  if(!r.ok)throw new Error("http");
+  return r.json();
+}
+
+/* ---- connect ---- */
+function show(id){["connect","login","app"].forEach(x=>$(x).hidden=x!==id)}
+const qp=new URLSearchParams(location.search).get("b");
+if(qp&&idOf(qp)){store.set("db_biz",idOf(qp));history.replaceState(null,"",location.pathname)}
+bizId=store.get("db_biz");pin=store.get("db_pin");
+
+$("connForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=idOf($("connUrl").value);
+  if(!id){$("connErr").textContent="That doesn't look like an Apps Script web app link ending in /exec.";return}
+  $("connErr").textContent="Checking…";
+  try{
+    const r=await fetch(urlOf(id));const j=await r.json();
+    if(!j.ok)throw 0;
+    bizId=id;store.set("db_biz",id);$("connErr").textContent="";startLogin(j.business);
+  }catch{$("connErr").textContent="Couldn't reach that link. Check it's deployed with access set to Anyone."}
+});
+$("changeBiz").addEventListener("click",()=>{store.set("db_biz",null);store.set("db_pin",null);bizId=null;pin=null;show("connect")});
+
+/* ---- PIN login ---- */
+let typed="";
+$("pad").innerHTML=["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k=>k?`<button type="button" data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`:"<span></span>").join("");
+const drawDots=()=>{const n=Math.max(4,typed.length);$("dots").innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<typed.length?"on":""}"></i>`).join("")};
+async function tryPin(){
+  $("loginErr").textContent="Checking…";
+  pin=typed;
+  try{
+    const j=await call("list");
+    if(!j.ok){pin=null;typed="";drawDots();$("loginErr").textContent=j.error==="pin"?"Wrong PIN. Try again.":"Something went wrong. Try again.";return}
+    store.set("db_pin",typed);typed="";$("loginErr").textContent="";
+    load(j);show("app");
+  }catch{pin=null;typed="";drawDots();$("loginErr").textContent="No connection. Check your internet and try again."}
+}
+$("pad").addEventListener("click",e=>{
+  const k=e.target.closest("button")?.dataset.k;if(!k||busy)return;
+  if(k==="⌫")typed=typed.slice(0,-1);else if(typed.length<8)typed+=k;
+  drawDots();
+  if(typed.length>=4){clearTimeout(window.__pinT);window.__pinT=setTimeout(tryPin,typed.length>=6?0:700)}
+});
+document.addEventListener("keydown",e=>{if($("login").hidden)return;if(/^\d$/.test(e.key))$("pad").querySelector(`[data-k="${e.key}"]`)?.click();if(e.key==="Backspace")$("pad").querySelector('[data-k="⌫"]').click()});
+async function startLogin(name){
+  show("login");typed="";drawDots();
+  if(name)$("loginBiz").textContent=name;
+  else{try{const j=await (await fetch(urlOf(bizId))).json();if(j.business)$("loginBiz").textContent=j.business}catch{}}
+}
+$("logout").addEventListener("click",()=>{store.set("db_pin",null);pin=null;me=null;startLogin($("bizName").textContent)});
+
+/* ---- app ---- */
+$("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("date").value=today();
+$("method").innerHTML=METHODS.map(m=>`<option>${m}</option>`).join("");
+const fillCats=()=>{$("cat").innerHTML=(type==="income"?INC:EXP).map(c=>`<option>${c}</option>`).join("")};fillCats();
+$("sHour").innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${String(h).padStart(2,"0")}:00</option>`).join("");
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{type=b.dataset.t;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fillCats()}));
+document.querySelectorAll(".pill").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.p;document.querySelectorAll(".pill").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
+$("fType").addEventListener("change",render);$("q").addEventListener("input",render);
+
+function load(j){
+  me=j.me;settings=j.settings||{};
+  entries=(j.entries||[]).map(e=>({...e,amount:Number(e.amount)||0,date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:today(),sample:String(e.id).startsWith("sample-")}));
+  $("bizName").textContent=settings.name||"Daily books";$("loginBiz").textContent=settings.name||"Daily books";
+  document.title=(settings.name||"Daily books");
+  const rl=me.role==="owner"?"Owner":"Staff";$("who").textContent=me.name.toLowerCase()===rl.toLowerCase()?rl:`${me.name} · ${rl}`;
+  const owner=me.role==="owner";
+  $("settingsBtn").hidden=!owner;$("sendNow").hidden=!owner;$("clearSample").hidden=!owner;
+  $("sendNote").textContent=owner?(settings.ownerEmail?`Goes to ${settings.ownerEmail} at ${String(settings.closeHour).padStart(2,"0")}:00 daily.`:"Add the owner's email in Settings."):"";
+  $("status").textContent="";
+  render();
+}
+async function refresh(){
+  if(!pin||!bizId||busy)return;
+  try{const j=await call("list");if(j.ok)load(j);else if(j.error==="pin"){store.set("db_pin",null);startLogin()}}
+  catch{$("status").textContent="Offline. Figures may be out of date."}
+}
+$("refresh").addEventListener("click",refresh);
+setInterval(()=>{if(!document.hidden&&!$("app").hidden)refresh()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden)refresh()});
+
+const inPeriod=e=>{const t=today();if(period==="today")return e.date===t;if(period==="week"){const d=new Date();d.setDate(d.getDate()-6);return e.date>=ymd(d)&&e.date<=t}if(period==="month")return e.date.slice(0,7)===t.slice(0,7);return true};
+const sumOf=(l,t)=>l.filter(e=>e.type===t).reduce((a,e)=>a+e.amount,0);
+
+function render(){
+  const t=today(),todays=entries.filter(e=>e.date===t);
+  const inc=sumOf(todays,"income"),exp=sumOf(todays,"expense");
+  const nI=todays.filter(e=>e.type==="income").length,nE=todays.length-nI;
+  $("kInc").textContent=money(inc);$("kIncN").textContent=`${nI} ${nI===1?"entry":"entries"}`;
+  $("kExp").textContent=money(exp);$("kExpN").textContent=`${nE} ${nE===1?"entry":"entries"}`;
+  $("kNet").textContent=money(inc-exp);
+  const y=new Date();y.setDate(y.getDate()-1);const yd=entries.filter(e=>e.date===ymd(y));const yNet=sumOf(yd,"income")-sumOf(yd,"expense");
+  $("kNetN").textContent=yd.length?`Yesterday: ${money(yNet)}`:"Money in minus money out";
+
+  const ft=$("fType").value,q=$("q").value.trim().toLowerCase();
+  const list=entries.filter(inPeriod).filter(e=>!ft||e.type===ft).filter(e=>!q||[e.category,e.note,e.method,e.by].join(" ").toLowerCase().includes(q)).sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
+  const pi=sumOf(list,"income"),pe=sumOf(list,"expense");
+  $("pTot").innerHTML=`<span>In: <b class="in">${esc(money(pi))}</b></span><span>Out: <b class="out">${esc(money(pe))}</b></span><span>Profit: <b>${esc(money(pi-pe))}</b></span><span class="mute">${list.length} entries</span>`;
+  const owner=me?.role==="owner";
+  $("rows").innerHTML=list.slice(0,400).map(e=>`<tr><td>${esc(nice(e.date))}</td><td>${esc(e.category)}</td><td>${esc(e.note)}</td><td>${esc(e.method)}</td><td>${esc(e.by)}</td><td class="amt ${e.type==="income"?"in":"out"}">${e.type==="income"?"+":"−"}${esc(money(e.amount))}</td><td>${owner||e.by===me?.name?`<button class="del" data-id="${esc(e.id)}">Delete</button>`:""}</td></tr>`).join("");
+  $("empty").hidden=list.length>0;
+
+  const byCat={};entries.filter(inPeriod).filter(e=>e.type==="expense").forEach(e=>byCat[e.category]=(byCat[e.category]||0)+e.amount);
+  const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]),max=cats[0]?.[1]||1;
+  $("catLabel").textContent=`Spending by category, ${({today:"today",week:"last 7 days",month:"this month",all:"all time"})[period]}`;
+  $("cats").innerHTML=cats.length?cats.map(([c,v])=>`<div class="cr"><span>${esc(c)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${esc(money(v))}</b></div>`).join(""):`<p class="mute" style="margin:0">No spending recorded in this period.</p>`;
+
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return ymd(d)});
+  const wk=days.map(d=>{const l=entries.filter(e=>e.date===d);return{d,i:sumOf(l,"income"),x:sumOf(l,"expense")}});
+  const wm=Math.max(1,...wk.map(w=>Math.max(w.i,w.x)));
+  $("week").innerHTML=wk.map(w=>`<div class="wk" title="${esc(nice(w.d))}: in ${esc(money(w.i))}, out ${esc(money(w.x))}"><span class="mute">${esc(parse(w.d).toLocaleDateString("en-GB",{weekday:"short"}))}</span><div class="bars"><i class="a" style="width:${(w.i/wm*100).toFixed(1)}%"></i><i class="b" style="width:${(w.x/wm*100).toFixed(1)}%"></i></div></div>`).join("");
+
+  const topExp={};todays.filter(e=>e.type==="expense").forEach(e=>topExp[e.category]=(topExp[e.category]||0)+e.amount);
+  const top=Object.entries(topExp).sort((a,b)=>b[1]-a[1])[0];
+  const byWho={};todays.forEach(e=>byWho[e.by]=(byWho[e.by]||0)+1);
+  const meth={};todays.filter(e=>e.type==="income").forEach(e=>meth[e.method]=(meth[e.method]||0)+e.amount);
+  const lines=[`${settings.name||"Daily books"}: ${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}`,"",`Money in: ${money(inc)} (${nI} ${nI===1?"entry":"entries"})`,`Money out: ${money(exp)} (${nE} ${nE===1?"entry":"entries"})`,`Profit: ${money(inc-exp)}`+(yd.length?` (yesterday ${money(yNet)})`:"")];
+  if(Object.keys(meth).length)lines.push(`Income by method: ${Object.entries(meth).sort((a,b)=>b[1]-a[1]).map(([m,v])=>`${m} ${money(v)}`).join(", ")}`);
+  if(top)lines.push(`Biggest expense: ${top[0]}, ${money(top[1])}`);
+  lines.push(todays.length?`Recorded by: ${Object.entries(byWho).map(([n,c])=>`${n} (${c})`).join(", ")}`:"No entries recorded yet today.");
+  $("sumText").textContent=lines.join("\n");
+  $("sampleBar").hidden=!entries.some(e=>e.sample);
+}
+
+$("amount").addEventListener("input",e=>{const v=e.target.value.replace(/[^\d.]/g,"");const[a,...r]=v.split(".");e.target.value=(a?Number(a).toLocaleString("en-NG"):"")+(r.length?"."+r.join("").slice(0,2):"")});
+const flash=m=>{$("formMsg").textContent=m};
+$("form").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const amount=Number($("amount").value.replace(/,/g,""));
+  if(!(amount>0)){flash("Enter an amount above zero.");$("amount").focus();return}
+  const entry={type,amount,category:$("cat").value,method:$("method").value,date:$("date").value||today(),note:$("note").value.trim()};
+  $("save").disabled=true;flash("Saving…");busy=true;
+  try{
+    const j=await call("add",{entry});
+    if(!j.ok)throw new Error(j.error);
+    entries.unshift({...entry,id:j.id,by:me.name,createdAt:new Date().toISOString(),sample:false});render();
+    flash(`Saved: ${type==="income"?"money in":"money out"} ${money(amount)}, ${entry.category}.`);
+    $("amount").value="";$("note").value="";$("amount").focus();
+  }catch{flash("Couldn't save. Check your internet and try again.")}
+  finally{$("save").disabled=false;busy=false}
+});
+
+$("rows").addEventListener("click",async ev=>{
+  const b=ev.target.closest(".del");if(!b)return;
+  const e=entries.find(x=>x.id===b.dataset.id);if(!e)return;
+  b.disabled=true;
+  try{
+    const j=await call("delete",{id:e.id});
+    if(!j.ok)throw 0;
+    entries=entries.filter(x=>x.id!==e.id);render();
+    lastDeleted=j.restore||null;
+    $("toastMsg").textContent=`Deleted ${money(e.amount)} ${e.category}`;$("toast").hidden=false;
+    clearTimeout(window.__tt);window.__tt=setTimeout(()=>{$("toast").hidden=true;lastDeleted=null},7000);
+  }catch{b.disabled=false;$("status").textContent="Couldn't delete that entry."}
+});
+$("undo").addEventListener("click",async()=>{
+  const r=lastDeleted;lastDeleted=null;$("toast").hidden=true;if(!r)return;
+  try{await call("restore",{row:r});refresh()}catch{$("status").textContent="Couldn't restore the entry."}
+});
+
+const copy=async(text,btn,label)=>{try{await navigator.clipboard.writeText(text);btn.textContent="Copied"}catch{btn.textContent="Copy failed"}setTimeout(()=>btn.textContent=label,1600)};
+$("copySum").addEventListener("click",e=>copy($("sumText").textContent,e.currentTarget,"Copy summary"));
+$("copyCsv").addEventListener("click",e=>{
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Date","Type","Category","Amount","Paid by","Note","Recorded by"],...entries.filter(inPeriod).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.type==="income"?"Money in":"Money out",x.category,x.amount,x.method,x.note,x.by])];
+  copy(rows.map(r=>r.map(q).join(",")).join("\n"),e.currentTarget,"Copy as CSV (for Excel)");
+});
+$("sendNow").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent="Sending…";
+  try{const j=await call("sendNow");b.textContent=j.ok?(settings.ownerEmail?"Sent":"Add an email in Settings"):"Couldn't send"}catch{b.textContent="Couldn't send"}
+  setTimeout(()=>{b.textContent="Email it now";b.disabled=false},2500);
+});
+$("clearSample").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await call("clearSample");await refresh()}catch{}e.currentTarget.disabled=false});
+
+$("settingsBtn").addEventListener("click",()=>{
+  $("sName").value=settings.name||"";$("sEmail").value=settings.ownerEmail||"";$("sHour").value=String(parseInt(settings.closeHour,10)||20);
+  $("staffLink").value=`${location.origin}${location.pathname}?b=${bizId}`;$("dlg").showModal();
+});
+$("setCancel").addEventListener("click",()=>$("dlg").close());
+$("copyLink").addEventListener("click",e=>copy($("staffLink").value,e.currentTarget,"Copy"));
+$("setForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  try{const j=await call("settings",{settings:{name:$("sName").value.trim(),ownerEmail:$("sEmail").value.trim(),closeHour:$("sHour").value}});if(j.ok){$("dlg").close();refresh()}}catch{$("status").textContent="Couldn't save settings."}
+});
+
+/* ---- install ---- */
+let deferred=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!standalone)$("installBtn").hidden=false});
+$("installBtn").addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$("installBtn").hidden=true});
+window.addEventListener("appinstalled",()=>$("installBtn").hidden=true);
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$("iosHint").hidden=false;
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ---- start ---- */
+if(!bizId)show("connect");
+else if(!pin)startLogin();
+else{show("app");$("status").textContent="Loading…";pin=store.get("db_pin");call("list").then(j=>{if(j.ok)load(j);else{store.set("db_pin",null);startLogin()}}).catch(()=>{$("status").textContent="Offline. Connect to the internet to load the books."})}
+}
+</script>
+</body>
+</html>
