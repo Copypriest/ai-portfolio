@@ -1,5 +1,5 @@
 /**
- * Daily books v2: Google Sheets back end with products, stock and real profit.
+ * Daily books v2 (back end 2.1.0): Google Sheets back end with products, stock and real profit.
  *
  * FIRST TIME
  * 1. Paste this whole file into Extensions > Apps Script (replace what is there).
@@ -16,6 +16,7 @@
  * note from Claude to the daily email.
  */
 
+const BACKEND_VERSION = '2.1.0';
 const TZ = 'Africa/Lagos';
 const ENTRY_HEADERS = ['ID', 'Date', 'Type', 'Category', 'Amount', 'Paid by', 'Note', 'Recorded by', 'Created at', 'Item ID', 'Item', 'Qty', 'Unit cost'];
 const PRODUCT_HEADERS = ['ID', 'Name', 'Kind', 'Category', 'Unit', 'Cost price', 'Selling price', 'Stock', 'Reorder level', 'Active'];
@@ -189,7 +190,7 @@ function moveStock_(itemId, delta, newUnitCost) {
 }
 
 /* ---------- web app ---------- */
-function doGet() { return json_({ ok: true, business: settings_()['business name'] || 'Daily books' }); }
+function doGet() { return json_({ ok: true, version: BACKEND_VERSION, business: settings_()['business name'] || 'Daily books' }); }
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -205,7 +206,7 @@ function doPost(e) {
       const s = settings_(), all = entries_(), prods = products_();
       const strip = x => { if (owner) return x; const c = Object.assign({}, x); delete c.unitCost; return c; };
       return json_({
-        ok: true, me, today: today_(),
+        ok: true, me, today: today_(), version: BACKEND_VERSION,
         settings: { name: s['business name'] || 'Daily books', ownerEmail: owner ? (s['owner email'] || '') : '', closeHour: s['close time (hour, 0-23)'] || 20 },
         entries: all.sort((x, y) => (y.date + y.createdAt).localeCompare(x.date + x.createdAt)).slice(0, 3000).map(strip),
         products: prods.map(p => { const c = Object.assign({}, p); delete c.row; if (!owner) delete c.cost; return c; }),

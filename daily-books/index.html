@@ -388,6 +388,7 @@ const fmtNum=el=>{const v=el.value.replace(/[^\d.]/g,"");const[a,...r]=v.split("
 let bizId=null,pin=null,me=null,entries=[],products=[],low=[],settings={},view="today",busy=false,countMode=false;
 const isOwner=()=>me?.role==="owner";
 const isOwnerResp=j=>j?.me?.role==="owner";
+const NEED="2.1.0";const older=(v,w)=>{const A=String(v||"0").split(".").map(Number),B=w.split(".").map(Number);for(let i=0;i<3;i++){if((A[i]||0)!==(B[i]||0))return (A[i]||0)<(B[i]||0)}return false};
 
 async function call(action,extra={}){
   const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra})});
@@ -461,7 +462,7 @@ function load(j){
   const name=settings.name||"Daily books";$("bizName").textContent=name;$("loginBiz").textContent=name;document.title=name;
   $("who").textContent=isOwner()&&me.name.toLowerCase()!=="owner"?`${me.name} (owner)`:me.name;
   $("settingsBtn").hidden=!isOwner();$("sendNow").hidden=!isOwner();$("clearSample").hidden=!isOwner();
-  if(Array.isArray(j.products))$("status").textContent="";
+  if(Array.isArray(j.products))$("status").textContent=isOwnerResp(j)&&older(j.version,NEED)?`An update is available for this business's Google Sheet (it has ${j.version?"version "+j.version:"an older version"}; the latest is ${NEED}).`:"";
   render();
 }
 async function refresh(){

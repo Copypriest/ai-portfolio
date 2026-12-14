@@ -1,0 +1,13 @@
+[
+  {
+    "name": "My test shop",
+    "test": true,
+    "scriptId": "PASTE_SCRIPT_ID_FROM_PROJECT_SETTINGS",
+    "deploymentId": "PASTE_THE_ID_FROM_THE_WEB_APP_LINK"
+  },
+  {
+    "name": "DEGPERFCTIONS",
+    "scriptId": "PASTE_SCRIPT_ID_FROM_PROJECT_SETTINGS",
+    "deploymentId": "PASTE_THE_ID_FROM_THE_WEB_APP_LINK"
+  }
+]
