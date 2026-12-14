@@ -387,6 +387,7 @@ const fmtNum=el=>{const v=el.value.replace(/[^\d.]/g,"");const[a,...r]=v.split("
 
 let bizId=null,pin=null,me=null,entries=[],products=[],low=[],settings={},view="today",busy=false,countMode=false;
 const isOwner=()=>me?.role==="owner";
+const isOwnerResp=j=>j?.me?.role==="owner";
 
 async function call(action,extra={}){
   const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra})});
@@ -454,12 +455,13 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 /* data */
 function load(j){
   me=j.me;settings=j.settings||{};low=j.low||[];
+  if(!Array.isArray(j.products)&&isOwnerResp(j))setTimeout(()=>{$("status").textContent="Your Google Sheet is still on version 1, so items and stock won't work yet. Paste the new Code.gs into Apps Script, run setup, then Deploy, Manage deployments, New version."},0);
   products=(j.products||[]).map(p=>({...p,price:num(p.price),stock:p.stock==null?null:num(p.stock)}));
   entries=(j.entries||[]).map(e=>({...e,amount:num(e.amount),qty:num(e.qty),date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:today(),sample:String(e.id).startsWith("sample-")}));
   const name=settings.name||"Daily books";$("bizName").textContent=name;$("loginBiz").textContent=name;document.title=name;
   $("who").textContent=isOwner()&&me.name.toLowerCase()!=="owner"?`${me.name} (owner)`:me.name;
   $("settingsBtn").hidden=!isOwner();$("sendNow").hidden=!isOwner();$("clearSample").hidden=!isOwner();
-  $("status").textContent="";
+  if(Array.isArray(j.products))$("status").textContent="";
   render();
 }
 async function refresh(){
@@ -679,7 +681,8 @@ $("addItem").addEventListener("click",()=>openItem(null));
 async function saveItem(extra={}){
   const product={id:editId,kind,name:$("iName").value.trim(),price:num($("iPrice").value),cost:$("iCost").value===""?"":num($("iCost").value),stock:$("iStock").value===""?"":num($("iStock").value),reorder:$("iReorder").value===""?"":num($("iReorder").value),unit:$("iUnit").value.trim(),category:$("iCat").value.trim(),...extra};
   if(!product.name){$("iName").focus();return}
-  try{const j=await call("saveProduct",{product});if(!j.ok)throw 0;$("dlgItem").close();toast(extra.active===false?"Item hidden.":"Item saved.");refresh()}catch{toast("Couldn't save the item.")}
+  try{const j=await call("saveProduct",{product});if(!j.ok)throw j;$("dlgItem").close();toast(extra.active===false?"Item hidden.":"Item saved.");refresh()}
+  catch(j){toast(j&&j.error==="action"?"Your Google Sheet is still running version 1. Paste the new Code.gs, run setup, then deploy a New version.":j&&j.error==="forbidden"?"Only the owner can add items.":j&&j.error==="name"?"Give the item a name.":j&&j.error==="server"?`The Google Sheet reported an error: ${String(j.detail||"").slice(0,120)}`:"Couldn't save. Check your internet and try again.")}
 }
 $("itemForm").addEventListener("submit",e=>{e.preventDefault();saveItem()});
 $("iArchive").addEventListener("click",()=>saveItem({active:false}));
