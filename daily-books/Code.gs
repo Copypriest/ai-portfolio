@@ -1,5 +1,5 @@
 /**
- * Daily books v2 (back end 2.1.0): Google Sheets back end with products, stock and real profit.
+ * Daily books v2 (back end 2.2.0): Google Sheets back end with products, stock and real profit.
  *
  * FIRST TIME
  * 1. Paste this whole file into Extensions > Apps Script (replace what is there).
@@ -16,11 +16,14 @@
  * note from Claude to the daily email.
  */
 
-const BACKEND_VERSION = '2.1.0';
+const BACKEND_VERSION = '2.2.0';
 const TZ = 'Africa/Lagos';
 const ENTRY_HEADERS = ['ID', 'Date', 'Type', 'Category', 'Amount', 'Paid by', 'Note', 'Recorded by', 'Created at', 'Item ID', 'Item', 'Qty', 'Unit cost'];
 const PRODUCT_HEADERS = ['ID', 'Name', 'Kind', 'Category', 'Unit', 'Cost price', 'Selling price', 'Stock', 'Reorder level', 'Active'];
-const NE = ENTRY_HEADERS.length, NP = PRODUCT_HEADERS.length;
+const CLIENT_HEADERS = ['ID', 'Name', 'Email', 'Phone', 'Created at'];
+const DOC_HEADERS = ['ID', 'Number', 'Kind', 'Client ID', 'Client name', 'Email', 'Phone', 'Items', 'Subtotal', 'Discount', 'VAT', 'Total', 'Paid', 'Status', 'Date', 'Due date', 'Note', 'Created by', 'Token', 'Created at', 'Method'];
+const NE = ENTRY_HEADERS.length, NP = PRODUCT_HEADERS.length, NC = CLIENT_HEADERS.length, ND = DOC_HEADERS.length;
+const VAT_RATE = 0.075;
 const TYPES = ['sale', 'income', 'expense', 'stock', 'adjust'];
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -58,6 +61,9 @@ function ensureSchema_(seed) {
     st.getRange(1, 1, 4, 2).setValues([['Setting', 'Value'], ['Business name', 'DEGPERFCTIONS'], ['Owner email', Session.getEffectiveUser().getEmail()], ['Close time (hour, 0-23)', 20]]);
     st.setFrozenRows(1);
   }
+  if (!sheet_('Clients')) { const c = ss.insertSheet('Clients'); c.appendRow(CLIENT_HEADERS); c.setFrozenRows(1); c.getRange('D:D').setNumberFormat('@'); }
+  let d = sheet_('Documents'); const newDocs = !d;
+  if (!d) { d = ss.insertSheet('Documents'); d.appendRow(DOC_HEADERS); d.setFrozenRows(1); d.getRange('G:G').setNumberFormat('@'); }
   let p = sheet_('Products');
   const newProducts = !p;
   if (!p) { p = ss.insertSheet('Products'); p.appendRow(PRODUCT_HEADERS); p.setFrozenRows(1); }
@@ -65,6 +71,7 @@ function ensureSchema_(seed) {
   if (first.getName() === 'Sheet1' && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
   if (seed && newProducts && p.getLastRow() === 1) seedProducts_();
   if (seed && e.getLastRow() === 1) seedEntries_();
+  if (seed && newDocs && d.getLastRow() === 1) seedDocs_();
 }
 
 const SAMPLE_PRODUCTS = [
@@ -76,7 +83,9 @@ const SAMPLE_PRODUCTS = [
   ['sample-p6', 'Bottled water 75cl', 'product', 'Drinks', 'pack', 2200, 2800, 0, 6],
   ['sample-p7', 'Vegetable oil 3L', 'product', 'Food', 'bottle', 9500, 11000, 9, 4],
   ['sample-p8', 'Bar soap', 'product', 'Household', 'pack', 3200, 3900, 15, 5],
-  ['sample-s1', 'Home delivery', 'service', 'Services', 'trip', 500, 1500, '', '']
+  ['sample-s1', 'Home delivery', 'service', 'Services', 'trip', 500, 1500, '', ''],
+  ['sample-s2', 'Consultation (1 hour)', 'service', 'Services', 'hour', '', 15000, '', ''],
+  ['sample-s3', 'Installation', 'service', 'Services', 'job', 2000, 12000, '', '']
 ];
 function seedProducts_() {
   sheet_('Products').getRange(2, 1, SAMPLE_PRODUCTS.length, NP).setValues(SAMPLE_PRODUCTS.map(r => r.concat([true])));
@@ -102,6 +111,20 @@ function seedEntries_() {
     sale(6, 'sample-p4', 2, 'Owner', 'Bank transfer'), sale(6, 'sample-p2', 2, 'Chidi'), exp(6, 'Rent', 150000, 'Monthly shop rent', 'Owner', 'Bank transfer')
   ].map((r, i) => { r[0] = 'sample-' + (i + 1); return r; });
   sheet_('Entries').getRange(2, 1, rows.length, NE).setValues(rows);
+}
+
+function seedDocs_() {
+  const now = new Date().toISOString();
+  const cl = [['sample-c1', 'Ada Okafor', 'ada@example.com', '08030000001', now], ['sample-c2', 'Bayo Stores', 'accounts@example.com', '08030000002', now], ['sample-c3', 'Chika Eze', '', '08030000003', now]];
+  sheet_('Clients').getRange(2, 1, cl.length, NC).setValues(cl);
+  const it = (n, q, p) => ({ name: n, qty: q, price: p });
+  const docs = [
+    ['sample-d1', 'INV-0001', 'invoice', 'sample-c2', 'Bayo Stores', 'accounts@example.com', '08030000002', JSON.stringify([it('Installation', 2, 12000), it('Consultation (1 hour)', 1, 15000)]), 39000, 0, 0, 39000, 0, 'unpaid', daysAgo_(12), daysAgo_(5), '', 'Owner', Utilities.getUuid().replace(/-/g, ''), now, ''],
+    ['sample-d2', 'INV-0002', 'invoice', 'sample-c1', 'Ada Okafor', 'ada@example.com', '08030000001', JSON.stringify([it('Consultation (1 hour)', 3, 15000)]), 45000, 0, 0, 45000, 20000, 'part', daysAgo_(3), daysAgo_(-4), '', 'Owner', Utilities.getUuid().replace(/-/g, ''), now, ''],
+    ['sample-d3', 'RCT-0001', 'receipt', 'sample-c3', 'Chika Eze', '', '08030000003', JSON.stringify([it('Home delivery', 2, 1500)]), 3000, 0, 0, 3000, 3000, 'paid', daysAgo_(0), '', '', 'Chidi', Utilities.getUuid().replace(/-/g, ''), now, 'Cash']
+  ];
+  sheet_('Documents').getRange(2, 1, docs.length, ND).setValues(docs);
+  setSetting_('Invoice counter', 2); setSetting_('Receipt counter', 1);
 }
 
 function scheduleSummary_() {
@@ -147,6 +170,60 @@ function products_() {
     stock: r[7] === '' ? null : num_(r[7]), reorder: r[8] === '' ? null : num_(r[8]), active: r[9] !== false && String(r[9]).toLowerCase() !== 'false'
   }));
 }
+function profile_(s, full) {
+  s = s || settings_();
+  const p = {
+    type: ['products', 'services', 'both'].indexOf(String(s['business type'] || '')) >= 0 ? String(s['business type']) : '',
+    name: s['business name'] || 'Daily books', address: String(s['business address'] || ''), phone: String(s['business phone'] || ''),
+    email: String(s['business email'] || ''), bankName: String(s['bank name'] || ''), accountNumber: String(s['account number'] || ''),
+    accountName: String(s['account name'] || ''), footer: String(s['receipt note'] || ''), vat: String(s['vat (7.5%)'] || '').toLowerCase() === 'on'
+  };
+  if (full !== false) p.logo = /^data:image\/(png|jpeg|webp);base64,/.test(String(s['logo'] || '')) ? String(s['logo']) : '';
+  return p;
+}
+function clients_() {
+  const sh = sheet_('Clients'); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, NC).getValues().map((r, i) => ({ row: i + 2, id: String(r[0]), name: String(r[1]), email: String(r[2]), phone: String(r[3]) })).filter(c => c.id);
+}
+function docs_() {
+  const sh = sheet_('Documents'); if (!sh || sh.getLastRow() < 2) return [];
+  const t = today_();
+  return sh.getRange(2, 1, sh.getLastRow() - 1, ND).getValues().map((r, i) => {
+    let items = []; try { items = JSON.parse(r[7] || '[]'); } catch (e) {}
+    const d = { row: i + 2, id: String(r[0]), number: String(r[1]), kind: String(r[2]) === 'invoice' ? 'invoice' : 'receipt', clientId: String(r[3]), client: String(r[4]), email: String(r[5]), phone: String(r[6]),
+      items, subtotal: num_(r[8]), discount: num_(r[9]), vat: num_(r[10]), total: num_(r[11]), paid: num_(r[12]), status: String(r[13]), date: cellDate_(r[14]), due: r[15] ? cellDate_(r[15]) : '',
+      note: String(r[16]), by: String(r[17]), token: String(r[18]), createdAt: r[19] instanceof Date ? r[19].toISOString() : String(r[19]), method: String(r[20] || '') };
+    if (d.status !== 'void') d.status = d.paid >= d.total - 0.5 ? 'paid' : d.kind === 'invoice' && d.due && d.due < t ? 'overdue' : d.paid > 0 ? 'part' : 'unpaid';
+    return d;
+  }).filter(d => d.id);
+}
+function upsertClient_(c) {
+  const name = clean_(c.name, 80).trim(), email = String(c.email || '').trim().toLowerCase().slice(0, 120), phone = String(c.phone || '').replace(/[^\d+]/g, '').slice(0, 20);
+  const list = clients_(), digits = phone.replace(/\D/g, '').slice(-10);
+  let ex = (email && list.find(x => x.email.toLowerCase() === email)) || (digits && list.find(x => x.phone.replace(/\D/g, '').slice(-10) === digits)) || list.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (ex) {
+    const sh = sheet_('Clients');
+    if (email && !ex.email) sh.getRange(ex.row, 3).setValue(email);
+    if (phone && !ex.phone) sh.getRange(ex.row, 4).setValue(phone);
+    return { id: ex.id, name: ex.name, email: email || ex.email, phone: phone || ex.phone };
+  }
+  const id = Utilities.getUuid();
+  sheet_('Clients').appendRow([id, name, email, phone, new Date().toISOString()]);
+  return { id, name, email, phone };
+}
+function nextNumber_(kind) {
+  const label = kind === 'invoice' ? 'Invoice counter' : 'Receipt counter';
+  const n = (parseInt(settings_()[label.toLowerCase()], 10) || 0) + 1;
+  setSetting_(label, n);
+  return (kind === 'invoice' ? 'INV-' : 'RCT-') + String(n).padStart(4, '0');
+}
+function publicDoc_(d) { const c = Object.assign({}, d); delete c.row; return c; }
+function addEntryRow_(type, cat, amount, method, note, by, itemId, item, qty, unitCost, date) {
+  const id = Utilities.getUuid();
+  sheet_('Entries').appendRow([id, date || today_(), type, cat, amount, clean_(method), clean_(note), by, new Date().toISOString(), itemId || '', item || '', qty || '', unitCost == null ? '' : unitCost]);
+  return id;
+}
+
 function productRow_(id) { return products_().find(p => p.id === String(id)) || null; }
 
 /* ---------- maths shared by the app and the email ---------- */
@@ -190,7 +267,37 @@ function moveStock_(itemId, delta, newUnitCost) {
 }
 
 /* ---------- web app ---------- */
-function doGet() { return json_({ ok: true, version: BACKEND_VERSION, business: settings_()['business name'] || 'Daily books' }); }
+function doGet(e) {
+  const t = e && e.parameter && String(e.parameter.doc || '');
+  if (t) {
+    if (!/^[a-f0-9]{32,40}$/.test(t)) return json_({ ok: false, error: 'doc' });
+    const d = docs_().find(z => z.token === t);
+    if (!d || d.status === 'void') return json_({ ok: false, error: 'doc' });
+    const c = publicDoc_(d); delete c.clientId; delete c.by;
+    return json_({ ok: true, doc: c, profile: profile_() });
+  }
+  return json_({ ok: true, version: BACKEND_VERSION, business: settings_()['business name'] || 'Daily books' });
+}
+
+/* ---------- receipt and invoice layout (email and PDF) ---------- */
+function docHtml_(d, p) {
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const inv = d.kind === 'invoice', title = inv ? 'INVOICE' : 'RECEIPT';
+  const fd = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? Utilities.formatDate(new Date(+m[1], +m[2] - 1, +m[3], 12), TZ, 'd MMM yyyy') : esc(v); };
+  const head = p.logo ? `<img src="${p.logo}" alt="" style="max-height:64px;max-width:180px">` : `<div style="font-size:22px;font-weight:bold">${esc(p.name)}</div>`;
+  const rows = d.items.map(i => `<tr><td style="padding:8px 0;border-bottom:1px solid #e3e8f2">${esc(i.name)}</td><td style="padding:8px 0;border-bottom:1px solid #e3e8f2;text-align:center">${esc(i.qty)}</td><td style="padding:8px 0;border-bottom:1px solid #e3e8f2;text-align:right">${naira_(i.price)}</td><td style="padding:8px 0;border-bottom:1px solid #e3e8f2;text-align:right">${naira_(i.qty * i.price)}</td></tr>`).join('');
+  const line = (l, v, b) => `<tr><td style="padding:4px 0;color:#5a6683">${l}</td><td style="padding:4px 0;text-align:right;${b ? 'font-weight:bold;font-size:18px' : ''}">${v}</td></tr>`;
+  const bal = d.total - d.paid;
+  const bank = inv && p.accountNumber && bal > 0 ? `<div style="margin-top:18px;padding:12px 14px;background:#f5f7fc;border-radius:8px;font-size:14px"><b>Pay by transfer</b><br>${esc(p.bankName)} · ${esc(p.accountNumber)}<br>${esc(p.accountName)}</div>` : '';
+  return `<div style="font-family:Arial,Helvetica,sans-serif;color:#0b1f4b;max-width:620px;margin:0 auto;padding:24px">
+  <table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top">${head}<div style="font-size:13px;color:#5a6683;margin-top:6px">${p.logo ? '<b style="color:#0b1f4b">' + esc(p.name) + '</b>' : ''}${p.address ? '<br>' + esc(p.address) : ''}${p.phone ? '<br>' + esc(p.phone) : ''}${p.email ? '<br>' + esc(p.email) : ''}</div></td>
+  <td style="vertical-align:top;text-align:right"><div style="font-size:24px;font-weight:bold;color:#e0115f">${title}</div><div style="font-size:14px">${esc(d.number)}</div><div style="font-size:13px;color:#5a6683">${fd(d.date)}${inv && d.due ? '<br>Due ' + fd(d.due) : ''}</div>${d.status === 'paid' ? '<div style="display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#e3f4ea;color:#1f6f43;font-size:12px;font-weight:bold">PAID</div>' : ''}</td></tr></table>
+  <div style="margin:22px 0 10px;font-size:14px"><span style="color:#5a6683">${inv ? 'Bill to' : 'Received from'}</span><br><b>${esc(d.client)}</b>${d.email ? '<br>' + esc(d.email) : ''}${d.phone ? '<br>' + esc(d.phone) : ''}</div>
+  <table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:#5a6683;text-align:left"><th style="padding:6px 0;border-bottom:2px solid #0b1f4b">Item</th><th style="padding:6px 0;border-bottom:2px solid #0b1f4b;text-align:center">Qty</th><th style="padding:6px 0;border-bottom:2px solid #0b1f4b;text-align:right">Price</th><th style="padding:6px 0;border-bottom:2px solid #0b1f4b;text-align:right">Amount</th></tr>${rows}</table>
+  <table style="width:60%;margin-left:40%;border-collapse:collapse;font-size:14px;margin-top:10px">${line('Subtotal', naira_(d.subtotal))}${d.discount ? line('Discount', '-' + naira_(d.discount)) : ''}${d.vat ? line('VAT (7.5%)', naira_(d.vat)) : ''}${line('Total', naira_(d.total), true)}${inv && d.paid ? line('Paid', naira_(d.paid)) : ''}${inv ? line('Balance due', naira_(bal), true) : line('Paid by', esc(d.method || 'Paid'))}</table>
+  ${bank}${d.note ? `<p style="font-size:14px;margin-top:16px">${esc(d.note)}</p>` : ''}
+  <p style="font-size:13px;color:#5a6683;margin-top:22px;text-align:center">${esc(p.footer || (inv ? 'Thank you for your business.' : 'Thank you for your patronage.'))}</p></div>`;
+}
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -199,7 +306,7 @@ function doPost(e) {
     const me = staffByPin_(req.pin);
     if (!me) return json_({ ok: false, error: 'pin' });
     lock.waitLock(15000);
-    if (!sheet_('Products') || sheet_('Entries').getLastColumn() < NE) ensureSchema_(false);
+    if (!sheet_('Products') || !sheet_('Documents') || sheet_('Entries').getLastColumn() < NE) ensureSchema_(false);
     const owner = me.role === 'owner', a = req.action;
 
     if (a === 'list') {
@@ -210,7 +317,9 @@ function doPost(e) {
         settings: { name: s['business name'] || 'Daily books', ownerEmail: owner ? (s['owner email'] || '') : '', closeHour: s['close time (hour, 0-23)'] || 20 },
         entries: all.sort((x, y) => (y.date + y.createdAt).localeCompare(x.date + x.createdAt)).slice(0, 3000).map(strip),
         products: prods.map(p => { const c = Object.assign({}, p); delete c.row; if (!owner) delete c.cost; return c; }),
-        low: lowStock_(prods, all).map(x => { if (!owner) delete x.orderCost; return x; })
+        low: lowStock_(prods, all).map(x => { if (!owner) delete x.orderCost; return x; }),
+        profile: profile_(s), clients: clients_().map(c => { delete c.row; return c; }),
+        documents: docs_().sort((x, y) => (y.date + y.createdAt).localeCompare(x.date + x.createdAt)).slice(0, 1500).map(publicDoc_)
       });
     }
 
@@ -261,7 +370,63 @@ function doPost(e) {
       return json_({ ok: true });
     }
 
+    if (a === 'createDoc') {
+      const x = req.doc || {}, kind = x.kind === 'invoice' ? 'invoice' : 'receipt';
+      if (!String((x.client || {}).name || '').trim()) return json_({ ok: false, error: 'client' });
+      const items = (x.items || []).map(i => {
+        const p = i.itemId ? productRow_(i.itemId) : null;
+        return { name: clean_(i.name || (p && p.name) || '', 80).trim(), qty: Math.max(0, num_(i.qty) || 1), price: Math.max(0, num_(i.price)), itemId: p ? p.id : '' };
+      }).filter(i => i.name && i.qty > 0 && i.price > 0).slice(0, 50);
+      if (!items.length) return json_({ ok: false, error: 'items' });
+      const prof = profile_(null, false), date = /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : today_();
+      const subtotal = items.reduce((t, i) => t + i.qty * i.price, 0), discount = Math.min(subtotal, Math.max(0, num_(x.discount)));
+      const vat = prof.vat && x.vat !== false ? Math.round((subtotal - discount) * VAT_RATE) : 0, total = subtotal - discount + vat;
+      const c = upsertClient_(x.client), number = nextNumber_(kind), method = clean_(x.method || '', 30);
+      const paid = kind === 'receipt' ? total : 0, due = kind === 'invoice' && /^\d{4}-\d{2}-\d{2}$/.test(x.due) ? x.due : '';
+      if (kind === 'receipt' && x.record !== false) {
+        const f = subtotal ? (subtotal - discount) / subtotal : 1;
+        items.forEach(i => {
+          const p = i.itemId ? productRow_(i.itemId) : null, amt = Math.round(i.qty * i.price * f * 100) / 100;
+          if (p) { addEntryRow_('sale', p.kind === 'service' ? 'Services' : 'Sales', amt, method, number + ' ' + c.name, me.name, p.id, p.name, i.qty, p.cost == null ? '' : p.cost, date); if (p.kind === 'product') moveStock_(p.id, -i.qty, null); }
+          else addEntryRow_('income', 'Services', amt, method, number + ' ' + i.name + ' for ' + c.name, me.name, '', '', '', null, date);
+        });
+        if (vat) addEntryRow_('income', 'VAT collected', vat, method, number, me.name, '', '', '', null, date);
+      }
+      const id = Utilities.getUuid(), token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
+      sheet_('Documents').appendRow([id, number, kind, c.id, c.name, c.email, c.phone, JSON.stringify(items), subtotal, discount, vat, total, paid, kind === 'receipt' ? 'paid' : 'unpaid', date, due, clean_(x.note || '', 300), me.name, token, new Date().toISOString(), method]);
+      return json_({ ok: true, doc: publicDoc_(docs_().find(d => d.id === id)) });
+    }
+
+    if (a === 'payDoc') {
+      const d = docs_().find(z => z.id === String(req.id));
+      if (!d || d.kind !== 'invoice' || d.status === 'void') return json_({ ok: false, error: 'doc' });
+      const amount = Math.min(Math.max(0, num_(req.amount)), d.total - d.paid);
+      if (!(amount > 0)) return json_({ ok: false, error: 'amount' });
+      addEntryRow_('income', 'Invoice payment', amount, req.method || '', d.number + ' ' + d.client, me.name, '', '', '', null, today_());
+      sheet_('Documents').getRange(d.row, 13).setValue(d.paid + amount);
+      return json_({ ok: true, doc: publicDoc_(docs_().find(z => z.id === d.id)) });
+    }
+
+    if (a === 'pdf' || a === 'emailDoc') {
+      const d = docs_().find(z => z.id === String(req.id));
+      if (!d) return json_({ ok: false, error: 'doc' });
+      const prof = profile_(), html = docHtml_(d, prof);
+      const blob = Utilities.newBlob(html, 'text/html', d.number + '.html').getAs('application/pdf').setName(d.number + '.pdf');
+      if (a === 'pdf') return json_({ ok: true, name: d.number + '.pdf', data: Utilities.base64Encode(blob.getBytes()) });
+      const to = String(req.to || d.email || '').trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return json_({ ok: false, error: 'email' });
+      MailApp.sendEmail({ to: to, name: prof.name, subject: `${d.kind === 'invoice' ? 'Invoice' : 'Receipt'} ${d.number} from ${prof.name}`, htmlBody: html, attachments: [blob], replyTo: prof.email || undefined });
+      return json_({ ok: true });
+    }
+
     if (!owner) return json_({ ok: false, error: 'forbidden' });
+
+    if (a === 'voidDoc') {
+      const d = docs_().find(z => z.id === String(req.id));
+      if (!d) return json_({ ok: false, error: 'doc' });
+      sheet_('Documents').getRange(d.row, 14).setValue('void');
+      return json_({ ok: true });
+    }
 
     if (a === 'saveProduct') {
       const x = req.product || {};
@@ -298,12 +463,20 @@ function doPost(e) {
       if (v.name) setSetting_('Business name', clean_(v.name, 60));
       if (typeof v.ownerEmail === 'string') setSetting_('Owner email', v.ownerEmail.slice(0, 120));
       if (v.closeHour !== undefined) { setSetting_('Close time (hour, 0-23)', Math.min(23, Math.max(0, parseInt(v.closeHour, 10) || 20))); scheduleSummary_(); }
+      if (['products', 'services', 'both'].indexOf(v.type) >= 0) setSetting_('Business type', v.type);
+      const txt = { address: 'Business address', phone: 'Business phone', bizEmail: 'Business email', bankName: 'Bank name', accountNumber: 'Account number', accountName: 'Account name', footer: 'Receipt note' };
+      Object.keys(txt).forEach(k => { if (typeof v[k] === 'string') setSetting_(txt[k], clean_(v[k], k === 'footer' || k === 'address' ? 200 : 80)); });
+      if (typeof v.vat === 'boolean') setSetting_('VAT (7.5%)', v.vat ? 'on' : 'off');
+      if (typeof v.logo === 'string') {
+        if (v.logo === '' || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v.logo) && v.logo.length < 48000)) setSetting_('Logo', v.logo);
+        else return json_({ ok: false, error: 'logo' });
+      }
       return json_({ ok: true });
     }
 
     if (a === 'clearSample') {
-      ['Entries', 'Products'].forEach(nm => {
-        const sh = sheet_(nm); if (sh.getLastRow() < 2) return;
+      ['Entries', 'Products', 'Documents', 'Clients'].forEach(nm => {
+        const sh = sheet_(nm); if (!sh || sh.getLastRow() < 2) return;
         const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
         for (let i = ids.length - 1; i >= 1; i--) if (String(ids[i][0]).indexOf('sample-') === 0) sh.deleteRow(i + 1);
       });
@@ -351,6 +524,9 @@ function sendDailySummary() {
   lines.push(day.length ? 'Recorded by: ' + Object.entries(byWho).map(([n, c]) => `${n} (${c})`).join(', ') : 'No entries were recorded today.');
   const lowLines = low.map(x => `${x.name}: ${x.stock <= 0 ? 'out of stock' : x.stock + ' ' + (x.unit || '') + ' left'}` + (x.reorder != null ? `, reorder at ${x.reorder}` : '') + (x.daysLeft != null && x.stock > 0 ? `, about ${x.daysLeft} day(s) left` : '') + (x.order ? `. Suggest ordering ${x.order}` + (x.orderCost != null ? ` (${naira_(x.orderCost)})` : '') : ''));
   const restock = low.reduce((a, x) => a + (x.orderCost || 0), 0);
+  const open = docs_().filter(d => d.kind === 'invoice' && (d.status === 'unpaid' || d.status === 'part' || d.status === 'overdue'));
+  const owed = open.reduce((a, d) => a + d.total - d.paid, 0), overdue = open.filter(d => d.status === 'overdue');
+  if (open.length) lines.push(`Money owed to you: ${naira_(owed)} on ${open.length} invoice${open.length > 1 ? 's' : ''}` + (overdue.length ? `, ${overdue.length} overdue: ` + overdue.slice(0, 5).map(d => `${d.client} ${naira_(d.total - d.paid)} (${d.number})`).join(', ') : ''));
 
   let comment = '';
   const key = PropertiesService.getScriptProperties().getProperty('CLAUDE_API_KEY');
