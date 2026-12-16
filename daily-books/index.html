@@ -152,6 +152,8 @@ nav.tabs .rec[aria-current=page] span.pill{background:var(--pink)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--navy);color:#fff;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 32px rgba(0,0,0,.28);width:max-content;max-width:calc(100vw - 32px);animation:up .2s var(--ease)}
 .toast button{color:#fff;border:1.5px solid rgba(255,255,255,.35);min-height:38px}
 @media(min-width:960px){.toast{bottom:24px}}
+.pend{color:var(--amber);font-weight:700}
+#demoNet.net-off{background:var(--pinkSoft);color:var(--pink)}
 .skel{background:var(--line);border-radius:12px;animation:pulse 1.2s infinite}
 </style>
 <header class="top">
@@ -159,6 +161,7 @@ nav.tabs .rec[aria-current=page] span.pill{background:var(--pink)}
     <svg width="40" height="40" aria-hidden="true" style="flex:none;border-radius:11px"><use href="#logo"/></svg>
     <div class="name"><h1 id="bizName">Shutrbook</h1><div class="who" id="who"></div></div>
     <button id="installBtn" class="btn-pink" hidden>Install</button>
+    <button id="demoNet" class="icon-btn" type="button" hidden aria-pressed="false"></button>
     <button id="settingsBtn" class="icon-btn" hidden aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
     <button id="logout" class="icon-btn" aria-label="Lock the app"><svg class="ic"><use href="#i-lock"/></svg></button>
   </div>
@@ -172,6 +175,7 @@ nav.tabs .rec[aria-current=page] span.pill{background:var(--pink)}
 </nav>
 <main>
 <div class="card row" id="status" role="status" hidden style="background:var(--amberSoft);color:var(--amber);box-shadow:none;font-size:14px"></div>
+<div class="card row" id="syncBar" role="status" hidden style="background:var(--soft);box-shadow:none;font-size:14px;align-items:center;gap:12px"><svg class="ic" aria-hidden="true" style="flex:none;color:var(--blue)"><use href="#i-list"/></svg><span id="syncText" style="flex:1"></span><button type="button" class="btn" id="syncNow" style="min-height:44px">Upload now</button></div>
 <p class="mute" id="iosHint" hidden>To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>.</p>
 
 <!-- TODAY -->
@@ -531,7 +535,7 @@ const urlOf=id=>`https://script.google.com/macros/s/${id}/exec`;
 const idOf=u=>{u=String(u||"").trim();const m=u.match(/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([\w-]{20,})\/exec\/?$/);return m?m[1]:(/^[\w-]{20,}$/.test(u)?u:null)};
 const fmtInput=el=>{const v=el.value.replace(/[^\d.]/g,"");const[a,...r]=v.split(".");el.value=(a?Number(a).toLocaleString("en-NG"):"")+(r.length?"."+r.join("").slice(0,2):"")};
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch{}};
-const NEED="2.2.0";
+const NEED="2.3.0";
 const older=(v,w)=>{const A=String(v||"0").split(".").map(Number),B=w.split(".").map(Number);for(let i=0;i<3;i++){if((A[i]||0)!==(B[i]||0))return(A[i]||0)<(B[i]||0)}return false};
 
 let bizId=null,pin=null,me=null,entries=[],products=[],low=[],settings={},view="today",busy=false,countMode=false;
@@ -545,10 +549,87 @@ const openInv=()=>docs.filter(d=>d.kind==="invoice"&&["unpaid","part","overdue"]
 const daysAhead=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 
 async function call(action,extra={}){
-  const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra})});
-  if(!r.ok)throw new Error("http");
-  return r.json();
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra}),signal:ac.signal});
+    if(!r.ok)throw new Error("http");
+    return await r.json();
+  }finally{clearTimeout(t)}
 }
+/* offline: entries wait on the phone and upload when the connection is back */
+const QK=()=>"db_q_"+bizId,newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+const getQ=()=>{try{return JSON.parse(localStorage.getItem(QK())||"[]")}catch{return[]}};
+function setQ(q){try{localStorage.setItem(QK(),JSON.stringify(q))}catch{}renderSync()}
+let flushing=false,offline=false;
+function pendingEntry(x,by){
+  const p=products.find(z=>z.id===x.itemId);
+  const e={...x,id:x.cid,amount:num(x.amount),qty:num(x.qty),by:by||me?.name||"",createdAt:new Date().toISOString(),item:p?.name||"",
+    category:x.type==="sale"?(p?.kind==="service"?"Services":"Sales"):x.type==="stock"?"Stock purchase":(x.category||""),
+    unitCost:x.type==="sale"?(p?.cost??null):x.type==="stock"?num(x.unitCost):null,pending:true,sample:false};
+  if(p&&p.kind==="product"&&p.stock!=null){if(x.type==="sale")p.stock-=e.qty;if(x.type==="stock")p.stock+=e.qty}
+  entries.unshift(e);return e;
+}
+async function addEntry(entry){
+  entry.cid=entry.cid||newId();
+  if(!offline||navigator.onLine){try{const j=await call("add",{entry});offline=false;return j}catch{offline=true}}
+  const q=getQ();q.push({entry,by:me?.name||"",at:Date.now()});setQ(q);
+  return {ok:true,id:entry.cid,queued:true};
+}
+function dropQueued(ids){
+  const q=getQ(),qs=new Set(q.map(i=>i.entry.cid)),local=ids.filter(id=>qs.has(id));
+  if(!local.length)return ids;
+  setQ(q.filter(i=>!local.includes(i.entry.cid)));
+  entries.filter(e=>local.includes(e.id)).forEach(e=>{const p=products.find(z=>z.id===e.itemId);if(p&&p.kind==="product"&&p.stock!=null){if(e.type==="sale")p.stock+=e.qty;if(e.type==="stock")p.stock-=e.qty}});
+  entries=entries.filter(e=>!local.includes(e.id));render();
+  return ids.filter(id=>!local.includes(id));
+}
+async function undoEntries(ids,msg){
+  const rest=dropQueued(ids);
+  for(const id of rest){try{await call("delete",{id})}catch{toast("Couldn't undo. Delete it in History.");return}}
+  if(rest.length)await refresh();
+  toast(msg);
+}
+async function flush(){
+  let q=getQ();if(flushing||!q.length||!pin||!bizId)return;
+  flushing=true;renderSync();let sent=0;const failed=[];
+  while(q.length){
+    const it=q[0];let j;
+    try{j=await call("add",{entry:it.entry})}catch{offline=true;break}
+    offline=false;
+    if(j.error==="pin")break;
+    if(j.ok)sent++;else failed.push(it.entry);
+    q=getQ();q.shift();setQ(q);
+  }
+  flushing=false;renderSync();
+  if(failed.length)toast(`${failed.length} saved entr${failed.length>1?"ies":"y"} couldn't upload (the item may have been removed). Check History.`);
+  else if(sent)toast(`${sent} saved entr${sent>1?"ies":"y"} uploaded.`);
+  return sent+failed.length;
+}
+function renderSync(){
+  const el=$("syncBar");if(!el)return;const n=getQ().length;
+  el.hidden=!n;if(!n)return;
+  const things=`${n} entr${n>1?"ies":"y"}`;
+  $("syncText").textContent=flushing?`Uploading ${things}…`:offline?`${things} saved on this phone, waiting to upload.`:`${things} waiting to upload.`;
+  $("syncNow").hidden=flushing;
+}
+async function pinHash(p){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bizId+"|"+p));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("")}catch{return null}}
+function saveCache(j){
+  pinHash(pin).then(h=>{if(!h)return;try{
+    const slim={...j,entries:(j.entries||[]).slice(0,1500),documents:(j.documents||[]).slice(0,500)};
+    localStorage.setItem("db_c_"+h,JSON.stringify({at:Date.now(),biz:bizId,j:slim}));
+    const idx=JSON.parse(localStorage.getItem("db_ci")||"[]").filter(x=>x!==h);idx.unshift(h);
+    idx.slice(4).forEach(x=>localStorage.removeItem("db_c_"+x));localStorage.setItem("db_ci",JSON.stringify(idx.slice(0,4)));
+  }catch{}});
+}
+async function readCache(){const h=await pinHash(pin);if(!h)return null;try{const c=JSON.parse(localStorage.getItem("db_c_"+h)||"null");return c&&c.biz===bizId?c:null}catch{return null}}
+function offlineNote(at){
+  offline=true;
+  const t=at?new Date(at).toLocaleString("en-GB",{weekday:"short",hour:"numeric",minute:"2-digit"}):"";
+  status(`You're offline${t?`. Showing figures from ${t}`:""}. Sales, expenses and stock you record now are saved on this phone and upload when you're back online.`);
+  renderSync();
+}
+addEventListener("online",()=>{offline=false;refresh()});
+addEventListener("offline",()=>{offline=true;renderSync()});
 let tt;
 function toast(msg,undoFn){
   $("toastMsg").textContent=msg;$("toast").hidden=false;
@@ -563,6 +644,8 @@ const qp=new URLSearchParams(location.search).get("b");
 if(qp&&idOf(qp)){store.set("db_biz",idOf(qp));history.replaceState(null,"",location.pathname)}
 bizId=store.get("db_biz");pin=store.get("db_pin");
 if(window.DB_DEMO){bizId=window.DB_DEMO;$("demoPins").hidden=false;$("changeBiz").hidden=true}
+if(window.DB_DEMO){const dn=$("demoNet"),W='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg>',X='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4.2-2.9M10 4.6A15 15 0 0 1 22 8.8"/><path d="M5 12.5a10 10 0 0 1 4-2.4M14.6 10.3a10 10 0 0 1 4.4 2.2"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/><path d="M3 3l18 18"/></svg>',paint=()=>{const off=localStorage.getItem("db_demo_off")==="1";dn.innerHTML=off?X:W;dn.setAttribute("aria-pressed",off);dn.setAttribute("aria-label",off?"Preview only: internet is off. Turn it on":"Preview only: turn the internet off");dn.title=off?"Preview: turn internet on":"Preview: turn internet off";dn.classList.toggle("net-off",off)};dn.hidden=false;paint();
+  dn.addEventListener("click",()=>{const off=localStorage.getItem("db_demo_off")==="1";localStorage.setItem("db_demo_off",off?"0":"1");paint();toast(off?"Internet back on (preview).":"Internet turned off (preview). Try recording a sale.");if(off){offline=false;refresh()}else{offline=true;renderSync()}})}
 
 $("connForm").addEventListener("submit",async e=>{
   e.preventDefault();const id=idOf($("connUrl").value);
@@ -581,7 +664,10 @@ async function tryPin(){
     const j=await call("list");
     if(!j.ok){pin=null;typed="";drawDots();$("dots").classList.remove("shake");void $("dots").offsetWidth;$("dots").classList.add("shake");$("loginErr").textContent=j.error==="pin"?"Wrong PIN. Try again.":"Something went wrong. Try again.";return}
     store.set("db_pin",typed);typed="";$("loginErr").textContent="";show("app");load(j);go(store.get("db_view")||"today");
-  }catch{pin=null;typed="";drawDots();$("loginErr").textContent="No connection. Check your internet and try again."}
+  }catch{
+    const c=await readCache();
+    if(c){store.set("db_pin",typed);typed="";$("loginErr").textContent="";show("app");load(c.j,true);go(store.get("db_view")||"today");offlineNote(c.at);return}
+    pin=null;typed="";drawDots();$("loginErr").textContent="No connection. Check your internet and try again. (Each PIN must sign in once with internet on this phone.)"}
 }
 $("pad").addEventListener("click",e=>{
   const k=e.target.closest("button")?.dataset.k;if(!k)return;buzz();
@@ -610,7 +696,7 @@ function go(v){
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
 
 /* data */
-function load(j){
+function load(j,fromCache){
   me=j.me;settings=j.settings||{};low=j.low||[];
   hasDocs=!!j.profile;profile=j.profile||{};clients=j.clients||[];
   docs=(j.documents||[]).map(d=>({...d,total:num(d.total),paid:num(d.paid),subtotal:num(d.subtotal),discount:num(d.discount),vat:num(d.vat)}));
@@ -621,10 +707,14 @@ function load(j){
   $("settingsBtn").hidden=!isOwner();$("sendNow").hidden=!isOwner();$("clearSample").hidden=!isOwner();
   if(!Array.isArray(j.products))status(isOwner()?"Your Google Sheet is still on version 1, so items and stock won't work yet. Paste the new Code.gs into Apps Script, run setup, then Deploy, Manage deployments, New version.":"");
   else status(isOwner()&&older(j.version,NEED)?`An update is available for this business's Google Sheet (it has ${j.version?"version "+j.version:"an older version"}; the latest is ${NEED}).`:"");
+  const have=new Set(entries.map(e=>e.id));
+  getQ().forEach(it=>{if(!have.has(it.entry.cid))pendingEntry(it.entry,it.by)});
+  if(!fromCache){offline=false;saveCache(j)}
+  renderSync();
   $("todaySkel").hidden=true;
   applyLayout();
   render();
-  if(isOwner()&&hasDocs&&!profile.type&&!$("dlgType").open)$("dlgType").showModal();
+  if(!fromCache&&isOwner()&&hasDocs&&!profile.type&&!$("dlgType").open)$("dlgType").showModal();
 }
 function applyLayout(){
   const vs=VIEWS();
@@ -643,10 +733,12 @@ function applyLayout(){
 }
 async function refresh(){
   if(!pin||!bizId||busy)return;
+  await flush();
   try{const j=await call("list");if(j.ok)load(j);else if(j.error==="pin"){store.set("db_pin",null);startLogin()}}
-  catch{status("You're offline. Figures may be out of date.")}
+  catch{offlineNote()}
 }
 $("refresh").addEventListener("click",refresh);
+$("syncNow").addEventListener("click",()=>{offline=false;refresh()});
 setInterval(()=>{if(!document.hidden&&!$("app").hidden&&!countMode&&!cart.length)refresh()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden&&!countMode&&!cart.length)refresh()});
 
@@ -801,7 +893,7 @@ $("docForm").addEventListener("submit",async e=>{
     $("recMsg").textContent="";buzz();if(dLinked)lastSale=null;resetDoc();
     if(!REC[bizType()].includes(rType))rType=REC[bizType()][0];
     setType(rType);openDoc(j.doc.id,true);
-  }catch(j){$("recMsg").textContent=j&&j.error==="action"?"Your Google Sheet needs the latest update before it can make receipts and invoices.":"Couldn't save. Check your internet and try again."}
+  }catch(j){$("recMsg").textContent=j&&j.error==="action"?"Your Google Sheet needs the latest update before it can make receipts and invoices.":(offline||!navigator.onLine)?"Receipts and invoices need internet. Record the sale now and make the receipt when you're back online.":"Couldn't save. Check your internet and try again."}
   busy=false;$("dSave").disabled=false;refresh();
 });
 $("asNo").addEventListener("click",()=>{lastSale=null;renderRecord()});
@@ -945,18 +1037,20 @@ $("cartMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]
 $("cartClear").addEventListener("click",()=>{cart=[];renderRecord()});
 $("cartSave").addEventListener("click",async()=>{
   if(!cart.length)return;
-  const b=$("cartSave"),lines=cart.slice(),ids=[];busy=true;b.disabled=true;
+  const b=$("cartSave"),lines=cart.slice(),ids=[];let queued=false;busy=true;b.disabled=true;
   for(const c of lines){
     b.textContent=lines.length>1?`Saving ${ids.length+1} of ${lines.length}…`:"Saving…";
-    try{const j=await call("add",{entry:{type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:""}});if(!j.ok)throw 0;ids.push(j.id);
-      const p=products.find(x=>x.id===c.id);entries.unshift({type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:"",id:j.id,by:me.name,createdAt:new Date().toISOString(),item:p?.name||"",category:"Sales",unitCost:p?.cost??null});
-      if(p&&p.kind==="product"&&p.stock!=null)p.stock-=c.qty;cart=cart.filter(x=>x!==c);
+    try{const entry={type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:""};const j=await addEntry(entry);if(!j.ok)throw 0;ids.push(j.id);
+      if(j.queued){queued=true;pendingEntry(entry)}
+      else{const p=products.find(x=>x.id===c.id);entries.unshift({type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:"",id:j.id,by:me.name,createdAt:new Date().toISOString(),item:p?.name||"",category:"Sales",unitCost:p?.cost??null});
+      if(p&&p.kind==="product"&&p.stock!=null)p.stock-=c.qty}
+      cart=cart.filter(x=>x!==c);
     }catch{break}
   }
   busy=false;b.disabled=false;buzz();
   const total=lines.filter((_,i)=>i<ids.length).reduce((a,c)=>a+c.qty*c.price,0);
   if(ids.length===lines.length&&hasDocs)lastSale={method,lines:lines.map(c=>{const p=products.find(x=>x.id===c.id)||{};return{name:p.name||"Item",qty:c.qty,price:c.price,itemId:c.id}})};
-  if(ids.length===lines.length)toast(`Sale saved: ${money(total)}`,async()=>{for(const id of ids){try{await call("delete",{id})}catch{}}await refresh();toast("Sale removed.")});
+  if(ids.length===lines.length)toast(queued?`Sale of ${money(total)} saved on this phone. It will upload when you're back online.`:`Sale saved: ${money(total)}`,()=>undoEntries(ids,"Sale removed."));
   else{toast(ids.length?`Saved ${ids.length} of ${lines.length} items. Tap Record sale to try the rest.`:"Couldn't save. Check your internet and try again.")}
   renderRecord();refresh();
 });
@@ -984,8 +1078,9 @@ $("stockForm").addEventListener("submit",async e=>{
   if(!(q>0)){$("recMsg").textContent="Enter how many came in.";return}
   if(!(paid>0)){$("recMsg").textContent="Enter what you paid.";$("sfPaid").focus();return}
   busy=true;$("recMsg").textContent="Saving…";
-  try{const j=await call("add",{entry:{type:"stock",itemId:sfItem,qty:q,unitCost:paid/q,amount:paid,method:sfMethod,date:today(),note:""}});if(!j.ok)throw 0;
-    $("recMsg").textContent="";buzz();toast(`${q} × ${p?.name} added to stock`,async()=>{try{await call("delete",{id:j.id});await refresh();toast("Removed.")}catch{toast("Couldn't undo. Delete it in History.")}});
+  try{const entry={type:"stock",itemId:sfItem,qty:q,unitCost:paid/q,amount:paid,method:sfMethod,date:today(),note:""};const j=await addEntry(entry);if(!j.ok)throw 0;
+    if(j.queued)pendingEntry(entry);
+    $("recMsg").textContent="";buzz();toast(j.queued?`${q} × ${p?.name} saved on this phone. It will upload when you're back online.`:`${q} × ${p?.name} added to stock`,()=>undoEntries([j.id],"Removed."));
     sfItem=null;renderRecord();}
   catch{$("recMsg").textContent="Couldn't save. Check your internet and try again."}
   busy=false;refresh();
@@ -1008,8 +1103,9 @@ $("moneyForm").addEventListener("submit",async e=>{
   if(!(amt>0)){$("recMsg").textContent="Enter an amount above zero.";$("mAmount").focus();return}
   if(!mCat){$("recMsg").textContent="Pick a category.";return}
   busy=true;$("recMsg").textContent="Saving…";
-  try{const j=await call("add",{entry:{type:rType,amount:amt,category:mCat,method:mMethod,note:$("mNote").value.trim(),date:$("mDate").value||today()}});if(!j.ok)throw 0;
-    $("recMsg").textContent="";buzz();toast(`${rType==="expense"?"Expense":"Money in"} of ${money(amt)} saved`,async()=>{try{await call("delete",{id:j.id});await refresh();toast("Removed.")}catch{toast("Couldn't undo. Delete it in History.")}});
+  try{const entry={type:rType,amount:amt,category:mCat,method:mMethod,note:$("mNote").value.trim(),date:$("mDate").value||today()};const j=await addEntry(entry);if(!j.ok)throw 0;
+    if(j.queued)pendingEntry(entry);
+    $("recMsg").textContent="";buzz();toast(`${rType==="expense"?"Expense":"Money in"} of ${money(amt)} saved${j.queued?" on this phone. It will upload when you're back online.":"."}`,()=>undoEntries([j.id],"Removed."));
     $("mAmount").value="";$("mNote").value="";mCat=null;renderMoney();}
   catch{$("recMsg").textContent="Couldn't save. Check your internet and try again."}
   busy=false;refresh();
@@ -1112,14 +1208,16 @@ function renderHistory(){
     const cls=e.type==="sale"||e.type==="income"?"in":e.type==="adjust"?"neu":"out";
     const amt=e.type==="adjust"?`${e.qty>0?"+":""}${e.qty}`:`${cls==="in"?"+":"−"}${money(e.amount)}`;
     const [ic,bg,fg]=TI[e.type];const can=isOwner()||e.by===me.name;
-    return `<div class="hrow"><button type="button" class="hmain" data-row="${esc(e.id)}" aria-expanded="${openRow===e.id}"><span class="dot" style="background:${bg};color:${fg}"><svg class="ic"><use href="#${ic}"/></svg></span><span class="t">${esc(title)}</span><span class="amt ${cls}">${esc(amt)}</span><span class="meta">${[TL[e.type],e.method,e.by,e.note].filter(Boolean).map(esc).join(" · ")}</span></button>${openRow===e.id?`<div class="hact">${can?`<button type="button" class="btn" data-del="${esc(e.id)}" style="color:var(--pink)">Delete entry</button>`:`<span class="mute">Only the owner or ${esc(e.by)} can delete this.</span>`}</div>`:""}</div>`;
+    return `<div class="hrow"><button type="button" class="hmain" data-row="${esc(e.id)}" aria-expanded="${openRow===e.id}"><span class="dot" style="background:${bg};color:${fg}"><svg class="ic"><use href="#${ic}"/></svg></span><span class="t">${esc(title)}</span><span class="amt ${cls}">${esc(amt)}</span><span class="meta">${e.pending?'<b class="pend">Waiting to upload</b> · ':""}${[TL[e.type],e.method,e.by,e.note].filter(Boolean).map(esc).join(" · ")}</span></button>${openRow===e.id?`<div class="hact">${can?`<button type="button" class="btn" data-del="${esc(e.id)}" style="color:var(--pink)">Delete entry</button>`:`<span class="mute">Only the owner or ${esc(e.by)} can delete this.</span>`}</div>`:""}</div>`;
   }).join("")}</div></div>`}).join("");
   $("hEmpty").hidden=list.length>0;
 }
 $("hlist").addEventListener("click",async ev=>{
   const del=ev.target.closest("[data-del]");
   if(del){
-    ev.stopPropagation();const e=entries.find(x=>x.id===del.dataset.del);if(!e)return;busy=true;
+    ev.stopPropagation();const e=entries.find(x=>x.id===del.dataset.del);if(!e)return;
+    if(e.pending){dropQueued([e.id]);openRow=null;renderHistory();toast(`Deleted ${TL[e.type].toLowerCase()}${e.item?` of ${e.item}`:` of ${money(e.amount)}`}. It was never uploaded.`);return}
+    busy=true;
     try{const j=await call("delete",{id:e.id});if(!j.ok)throw 0;entries=entries.filter(x=>x.id!==e.id);openRow=null;renderHistory();
       toast(`Deleted ${TL[e.type].toLowerCase()}${e.item?` of ${e.item}`:` of ${money(e.amount)}`}.`,j.restore?async()=>{try{await call("restore",{row:j.restore});refresh()}catch{toast("Couldn't restore it.")}}:null)}
     catch{toast("Couldn't delete that entry.")}
@@ -1182,7 +1280,7 @@ $("dlgType").addEventListener("cancel",e=>e.preventDefault());
 $("dlgType").addEventListener("click",async e=>{
   const b=e.target.closest("[data-bt]");if(!b)return;const t=b.dataset.bt;
   $("dlgType").querySelectorAll("[data-bt]").forEach(x=>x.disabled=true);
-  try{const j=await call("settings",{settings:{type:t}});if(!j.ok)throw 0;profile.type=t;$("dlgType").close();applyLayout();resetDoc();go("today");
+  try{const j=await call("settings",{settings:{type:t}});if(!j.ok)throw 0;profile.type=t;$("dlgType").close();setTimeout(refresh,300);applyLayout();resetDoc();go("today");
     toast(t==="products"?"Set up for products.":t==="services"?"Set up for services. Add your logo and bank details in Settings.":"Set up for products and services.")}
   catch{toast("Couldn't save. Check your internet and try again.")}
   $("dlgType").querySelectorAll("[data-bt]").forEach(x=>x.disabled=false);
@@ -1200,7 +1298,7 @@ if("serviceWorker" in navigator&&!window.DB_DEMO)navigator.serviceWorker.registe
 resetDoc();setType("sale");
 if(!bizId)show("connect");
 else if(!pin)startLogin();
-else{show("app");call("list").then(j=>{if(j.ok){load(j);go(store.get("db_view")||"today")}else{store.set("db_pin",null);startLogin()}}).catch(()=>{status("You're offline. Connect to the internet to load the books.")})}
+else{show("app");call("list").then(j=>{if(j.ok){load(j);go(store.get("db_view")||"today")}else{store.set("db_pin",null);startLogin()}}).then(async()=>{if(await flush())refresh()}).catch(async()=>{const c=await readCache();if(c){load(c.j,true);go(store.get("db_view")||"today");offlineNote(c.at)}else status("You're offline. Connect to the internet to load the books.")})}
 }
 </script>
 </body>
