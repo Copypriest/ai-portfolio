@@ -1,6 +1,6 @@
 {
-  "name": "Daily books",
-  "short_name": "Daily books",
+  "name": "Shutrbook",
+  "short_name": "Shutrbook",
   "description": "Record income and expenses, see today's profit, and get a close-of-day summary.",
   "start_url": "./",
   "scope": "./",

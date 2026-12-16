@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily books</title>
-<meta name="claude:search" content="Daily books by Northline: a bookkeeping app for small shops. Staff record sales with a tap-to-add item grid and cart, log expenses and deliveries, and see stock levels; the owner sees real profit, items running low and a close-of-day summary. Also known as a point of sale, cash book, stock tracker or sales and expenses log.">
+<title>Shutrbook</title>
+<meta name="claude:search" content="Shutrbook: a bookkeeping app for small shops. Staff record sales with a tap-to-add item grid and cart, log expenses and deliveries, and see stock levels; the owner sees real profit, items running low and a close-of-day summary. Also known as a point of sale, cash book, stock tracker or sales and expenses log.">
 <meta name="description" content="Record sales, expenses and stock for a small business from any phone or computer. See real profit, get warned about items running low, and receive a close-of-day summary by email.">
 <meta name="theme-color" content="#0b1f4b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Daily books">
+<meta name="apple-mobile-web-app-title" content="Shutrbook">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -55,7 +55,7 @@ label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logo" viewBox="0 0 112 112"><rect width="112" height="112" rx="26" fill="#0b1f4b"/><rect x="18" y="28" width="35" height="56" rx="6" fill="#fff"/><rect x="59" y="28" width="35" height="56" rx="6" fill="#fff"/><rect x="25" y="41" width="21" height="4" rx="2" fill="#c7d0e6"/><rect x="25" y="52" width="21" height="4" rx="2" fill="#c7d0e6"/><rect x="25" y="63" width="15" height="4" rx="2" fill="#c7d0e6"/><rect x="65" y="62" width="6" height="14" rx="2" fill="#e0115f"/><rect x="74" y="53" width="6" height="23" rx="2" fill="#e0115f"/><rect x="83" y="43" width="6" height="33" rx="2" fill="#e0115f"/></symbol>
+  <symbol id="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="58" fill="#0b1f4b"/><g transform="translate(35.84 35.84) scale(.72)"><path fill-rule="evenodd" fill="#fff" d="M80 28H176A52 52 0 0 1 228 80V176A52 52 0 0 1 176 228H80A52 52 0 0 1 28 176V80A52 52 0 0 1 80 28Z M84 80H228V104H84Z M28 152H172V176H28Z"/></g></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5-9 4.5z"/><path d="M3 7.5v9L12 21l9-4.5v-9M12 12v9"/></symbol>
@@ -99,7 +99,7 @@ label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin
 <section class="gate" id="connect" hidden>
   <div class="box">
     <svg width="64" height="64" aria-hidden="true"><use href="#logo"/></svg>
-    <h1>Daily books</h1><p class="by">by Northline</p>
+    <h1>Shutrbook</h1><p class="by">Close shop. Know your numbers.</p>
     <p>Connect this app to your business. Paste the web app link from Google Apps Script.</p>
     <form id="connForm"><label for="connUrl" class="mute" style="color:#b9c4e4;text-align:left">Web app link</label><input id="connUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button class="btn-pink" style="width:100%;margin-top:12px;min-height:52px">Connect</button></form>
     <p class="err" id="connErr" role="status"></p>
@@ -108,7 +108,7 @@ label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin
 <section class="gate" id="login" hidden>
   <div class="box">
     <svg width="64" height="64" aria-hidden="true"><use href="#logo"/></svg>
-    <h1 id="loginBiz">Daily books</h1><p class="by">Enter your PIN</p>
+    <h1 id="loginBiz">Shutrbook</h1><p class="by">Enter your PIN</p>
     <div class="demo-pins" id="demoPins" hidden>Preview PINs: Owner <b>1234</b> · Staff <b>1111</b></div>
     <div class="dots" id="dots" aria-hidden="true"></div>
     <div class="pad" id="pad"></div>
@@ -157,7 +157,7 @@ nav.tabs .rec[aria-current=page] span.pill{background:var(--pink)}
 <header class="top">
   <div class="in">
     <svg width="40" height="40" aria-hidden="true" style="flex:none;border-radius:11px"><use href="#logo"/></svg>
-    <div class="name"><h1 id="bizName">Daily books</h1><div class="who" id="who"></div></div>
+    <div class="name"><h1 id="bizName">Shutrbook</h1><div class="who" id="who"></div></div>
     <button id="installBtn" class="btn-pink" hidden>Install</button>
     <button id="settingsBtn" class="icon-btn" hidden aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
     <button id="logout" class="icon-btn" aria-label="Lock the app"><svg class="ic"><use href="#i-lock"/></svg></button>
@@ -616,7 +616,7 @@ function load(j){
   docs=(j.documents||[]).map(d=>({...d,total:num(d.total),paid:num(d.paid),subtotal:num(d.subtotal),discount:num(d.discount),vat:num(d.vat)}));
   products=(j.products||[]).map(p=>({...p,price:num(p.price),stock:p.stock==null||p.stock===""?null:num(p.stock)}));
   entries=(j.entries||[]).map(e=>({...e,amount:num(e.amount),qty:num(e.qty),date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:today(),sample:String(e.id).startsWith("sample-")}));
-  const name=settings.name||"Daily books";$("bizName").textContent=name;$("loginBiz").textContent=name;document.title=name;
+  const name=settings.name||"Shutrbook";$("bizName").textContent=name;$("loginBiz").textContent=name;document.title=name;
   $("who").textContent=`${me.name}${isOwner()&&me.name.toLowerCase()!=="owner"?" · owner":""} · ${new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}`;
   $("settingsBtn").hidden=!isOwner();$("sendNow").hidden=!isOwner();$("clearSample").hidden=!isOwner();
   if(!Array.isArray(j.products))status(isOwner()?"Your Google Sheet is still on version 1, so items and stock won't work yet. Paste the new Code.gs into Apps Script, run setup, then Deploy, Manage deployments, New version.":"");
@@ -703,7 +703,7 @@ function renderToday(){
   const best=Object.entries(sold).sort((a,b)=>b[1].v-a[1].v).slice(0,5),bm=best[0]?.[1].v||1;
   $("bestList").innerHTML=best.length?best.map(([nm,v])=>`<div class="lrow"><div>${esc(nm)} <span class="mute">× ${esc(v.q)}</span></div><b>${esc(money(v.v))}</b><div class="bar"><i style="width:${(v.v/bm*100).toFixed(0)}%;background:var(--blue)"></i></div></div>`).join(""):`<p class="mute">No sales recorded yet today. Tap <b>New sale</b> to start.</p>`;
 
-  const lines=[`${settings.name||"Daily books"}: ${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}`,"",`Sales: ${money(T.sales)}`];
+  const lines=[`${settings.name||"Shutrbook"}: ${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}`,"",`Sales: ${money(T.sales)}`];
   if(own)lines.push(`Gross profit: ${money(T.gross)}`,`Running costs: ${money(T.expenses)}`,`Net profit: ${money(T.net)}`+(yd.length?` (yesterday ${money(Y.net)})`:""));
   else lines.push(`Expenses: ${money(T.expenses)}`);
   if(T.stockSpend)lines.push(`Spent on new stock: ${money(T.stockSpend)}`);

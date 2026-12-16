@@ -1,4 +1,4 @@
-/* Daily books: draws a receipt or invoice. Used by the app and by the public doc.html page. */
+/* Shutrbook: draws a receipt or invoice. Used by the app and by the public doc.html page. */
 (function(){
 const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
