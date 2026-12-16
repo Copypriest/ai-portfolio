@@ -16,7 +16,7 @@
  * note from Claude to the daily email.
  */
 
-const BACKEND_VERSION = '2.2.0';
+const BACKEND_VERSION = '2.3.0';
 const TZ = 'Africa/Lagos';
 const ENTRY_HEADERS = ['ID', 'Date', 'Type', 'Category', 'Amount', 'Paid by', 'Note', 'Recorded by', 'Created at', 'Item ID', 'Item', 'Qty', 'Unit cost'];
 const PRODUCT_HEADERS = ['ID', 'Name', 'Kind', 'Category', 'Unit', 'Cost price', 'Selling price', 'Stock', 'Reorder level', 'Active'];
@@ -326,6 +326,9 @@ function doPost(e) {
     if (a === 'add') {
       const x = req.entry || {}, type = TYPES.indexOf(x.type) >= 0 ? x.type : 'income';
       if (type === 'adjust' && !owner) return json_({ ok: false, error: 'forbidden' });
+      // An entry saved offline carries its own ID from the phone. If it already arrived, don't add it twice.
+      const cid = /^[A-Za-z0-9-]{8,64}$/.test(String(x.cid || '')) ? String(x.cid) : '';
+      if (cid && sheet_('Entries').getRange('A:A').createTextFinder(cid).matchEntireCell(true).findNext()) return json_({ ok: true, id: cid, dup: true });
       const date = /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : today_();
       let amount = num_(x.amount), qty = num_(x.qty), item = '', itemId = '', unitCost = '', cat = clean_(x.category);
       if (type === 'sale' || type === 'stock' || type === 'adjust') {
@@ -338,7 +341,7 @@ function doPost(e) {
         if (type === 'adjust') { qty = Math.round(num_(x.counted)) - (p.stock || 0); unitCost = p.cost == null ? 0 : p.cost; amount = qty * unitCost; cat = 'Stock count'; if (qty === 0) return json_({ ok: true, id: null, nochange: true }); }
       }
       if (type !== 'adjust' && (!(amount > 0) || amount > 1e12)) return json_({ ok: false, error: 'amount' });
-      const id = Utilities.getUuid();
+      const id = cid || Utilities.getUuid();
       sheet_('Entries').appendRow([id, date, type, cat, amount, clean_(x.method), clean_(x.note), me.name, new Date().toISOString(), itemId, item, qty || '', unitCost]);
       if (type === 'sale') moveStock_(itemId, -qty, null);
       if (type === 'stock') moveStock_(itemId, qty, unitCost);
