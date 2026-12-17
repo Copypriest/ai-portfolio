@@ -1,11 +1,11 @@
 /**
- * Daily books v2 (back end 2.2.0): Google Sheets back end with products, stock and real profit.
+ * Shutrbook back end 2.3.0: Google Sheets back end with products, stock, real profit, receipts, invoices and offline uploads.
  *
  * FIRST TIME
  * 1. Paste this whole file into Extensions > Apps Script (replace what is there).
  * 2. Pick "setup" in the function menu and click Run. Allow the permissions.
  * 3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
- * 4. Copy the Web app URL and paste it into the Daily books app.
+ * 4. Copy the Web app URL and paste it into the Shutrbook app.
  *
  * UPDATING FROM v1
  * Paste this file over the old one, save, run "setup" once, then
@@ -174,7 +174,7 @@ function profile_(s, full) {
   s = s || settings_();
   const p = {
     type: ['products', 'services', 'both'].indexOf(String(s['business type'] || '')) >= 0 ? String(s['business type']) : '',
-    name: s['business name'] || 'Daily books', address: String(s['business address'] || ''), phone: String(s['business phone'] || ''),
+    name: s['business name'] || 'Shutrbook', address: String(s['business address'] || ''), phone: String(s['business phone'] || ''),
     email: String(s['business email'] || ''), bankName: String(s['bank name'] || ''), accountNumber: String(s['account number'] || ''),
     accountName: String(s['account name'] || ''), footer: String(s['receipt note'] || ''), vat: String(s['vat (7.5%)'] || '').toLowerCase() === 'on'
   };
@@ -276,7 +276,7 @@ function doGet(e) {
     const c = publicDoc_(d); delete c.clientId; delete c.by;
     return json_({ ok: true, doc: c, profile: profile_() });
   }
-  return json_({ ok: true, version: BACKEND_VERSION, business: settings_()['business name'] || 'Daily books' });
+  return json_({ ok: true, version: BACKEND_VERSION, business: settings_()['business name'] || 'Shutrbook' });
 }
 
 /* ---------- receipt and invoice layout (email and PDF) ---------- */
@@ -314,7 +314,7 @@ function doPost(e) {
       const strip = x => { if (owner) return x; const c = Object.assign({}, x); delete c.unitCost; return c; };
       return json_({
         ok: true, me, today: today_(), version: BACKEND_VERSION,
-        settings: { name: s['business name'] || 'Daily books', ownerEmail: owner ? (s['owner email'] || '') : '', closeHour: s['close time (hour, 0-23)'] || 20 },
+        settings: { name: s['business name'] || 'Shutrbook', ownerEmail: owner ? (s['owner email'] || '') : '', closeHour: s['close time (hour, 0-23)'] || 20 },
         entries: all.sort((x, y) => (y.date + y.createdAt).localeCompare(x.date + x.createdAt)).slice(0, 3000).map(strip),
         products: prods.map(p => { const c = Object.assign({}, p); delete c.row; if (!owner) delete c.cost; return c; }),
         low: lowStock_(prods, all).map(x => { if (!owner) delete x.orderCost; return x; }),
@@ -503,7 +503,7 @@ function sendDailySummary() {
   const t = today_(), all = entries_(), prods = products_();
   const day = all.filter(x => x.date === t), yday = all.filter(x => x.date === daysAgo_(1));
   const T = totals_(day), Y = totals_(yday), low = lowStock_(prods, all);
-  const name = s['business name'] || 'Daily books';
+  const name = s['business name'] || 'Shutrbook';
   const dateText = Utilities.formatDate(new Date(), TZ, 'EEEE d MMMM yyyy');
 
   const sold = {}; day.filter(x => x.type === 'sale').forEach(x => { sold[x.item] = sold[x.item] || { q: 0, v: 0 }; sold[x.item].q += x.qty; sold[x.item].v += x.amount; });

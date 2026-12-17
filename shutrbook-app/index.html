@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shutrbook</title>
+<meta name="claude:search" content="Shutrbook: a bookkeeping app for small shops. Staff record sales with a tap-to-add item grid and cart, log expenses and deliveries, and see stock levels; the owner sees real profit, items running low and a close-of-day summary. Also known as a point of sale, cash book, stock tracker or sales and expenses log.">
+<meta name="description" content="Record sales, expenses and stock for a small business from any phone or computer. See real profit, get warned about items running low, and receive a close-of-day summary by email.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192-s.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-s.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shutrbook">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f9,#070f26);--card:light-dark(#fff,#0f1b40);--ink:light-dark(#0b1f4b,#eef1fa);--mute:light-dark(#5a6683,#9ca8c7);--line:light-dark(#e3e8f2,#1f2d58);--soft:light-dark(#f5f7fc,#14224d);--navy:#0b1f4b;--pink:#e0115f;--pinkSoft:light-dark(#fde8f0,#3b1029);--blue:light-dark(#1d4ed8,#8aa9ff);--amber:light-dark(#8a5200,#ffc46b);--amberSoft:light-dark(#fff2d9,#3a2a0a);--shadow:0 1px 2px rgba(11,31,75,.06),0 6px 20px rgba(11,31,75,.06);--r:18px;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+h2{font-size:18px;font-weight:800}
+.num{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;background:none;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;transition:transform .12s var(--ease),background .15s,box-shadow .15s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+input,select,textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--navy);outline:none}
+textarea{padding:12px 14px;min-height:140px;font-size:15px}
+label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.btn{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-pink{background:var(--pink);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-out,.st-overdue{background:var(--pink);color:#fff}.st-paid{background:light-dark(#e3f4ea,#12382a);color:light-dark(#1f6f43,#7fdcaa)}.st-part{background:var(--amberSoft);color:var(--amber)}.st-unpaid{background:var(--soft);color:var(--ink)}.st-void{background:var(--soft);color:var(--mute)}.b-low{background:var(--amberSoft);color:var(--amber)}.b-ok{background:var(--soft);color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;border-radius:999px;padding:0 16px;font-size:14px;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.ic{width:22px;height:22px;flex:none}
+[hidden]{display:none!important}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="58" fill="#0b1f4b"/><g transform="translate(35.84 35.84) scale(.72)"><path fill-rule="evenodd" fill="#fff" d="M80 28H176A52 52 0 0 1 228 80V176A52 52 0 0 1 176 228H80A52 52 0 0 1 28 176V80A52 52 0 0 1 80 28Z M84 80H228V104H84Z M28 152H172V176H28Z"/></g></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5-9 4.5z"/><path d="M3 7.5v9L12 21l9-4.5v-9M12 12v9"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7-7-7 7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10.5c.5 2 2 3.5 4.5 4.5l1.5-1.3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+</svg>
+
+<style>
+.gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--navy);color:#fff;padding:24px}
+.gate .box{width:min(360px,100%);text-align:center;animation:up .35s var(--ease)}
+.gate h1{font-size:clamp(28px,8vw,38px);font-weight:800;margin:14px 0 2px;overflow-wrap:break-word}
+.gate .by{color:#b9c4e4;font-size:14px;margin:0 0 22px}
+.gate p{color:#b9c4e4;margin:0 0 18px}
+.gate input{background:#13265a;border-color:#2b3f78;color:#fff;text-align:center}
+.dots{display:flex;gap:14px;justify-content:center;margin:4px 0 22px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #b9c4e4;transition:background .12s,transform .12s}
+.dots i.on{background:#fff;border-color:#fff;transform:scale(1.1)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{background:#13265a;color:#fff;font:700 26px "Red Hat Display",sans-serif;min-height:66px;border-radius:50px}
+.pad button:active{background:#24407f}
+.gate .err{color:#ff9cbf;min-height:24px;margin:14px 0 0}
+.gate .link{background:none;color:#b9c4e4;font-weight:500;font-size:14px;margin-top:6px}
+.demo-pins{background:#13265a;border-radius:14px;padding:10px 14px;font-size:14px;color:#d4dbef;margin:0 0 18px}
+</style>
+<section class="gate" id="connect" hidden>
+  <div class="box">
+    <svg width="64" height="64" aria-hidden="true"><use href="#logo"/></svg>
+    <h1>Shutrbook</h1><p class="by">Close shop. Know your numbers.</p>
+    <p>Connect this app to your business. Paste the web app link from Google Apps Script.</p>
+    <form id="connForm"><label for="connUrl" class="mute" style="color:#b9c4e4;text-align:left">Web app link</label><input id="connUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button class="btn-pink" style="width:100%;margin-top:12px;min-height:52px">Connect</button></form>
+    <p class="err" id="connErr" role="status"></p>
+  </div>
+</section>
+<section class="gate" id="login" hidden>
+  <div class="box">
+    <svg width="64" height="64" aria-hidden="true"><use href="#logo"/></svg>
+    <h1 id="loginBiz">Shutrbook</h1><p class="by">Enter your PIN</p>
+    <div class="demo-pins" id="demoPins" hidden>Preview PINs: Owner <b>1234</b> · Staff <b>1111</b></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="pad" id="pad"></div>
+    <p class="err" id="loginErr" role="status"></p>
+    <button class="link" id="changeBiz">Connect a different business</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+<style>
+.top{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+.top .in{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding:0 16px}
+.top .name{flex:1;min-width:0}
+.top h1{font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.top .who{font-size:13px;color:var(--mute)}
+.icon-btn{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:14px;background:var(--card);box-shadow:var(--shadow);color:var(--ink)}
+#installBtn{min-height:40px;font-size:14px}
+main{max-width:1080px;margin:0 auto;padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
+.view{display:grid;gap:14px;animation:up .25s var(--ease)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -8px 24px rgba(11,31,75,.06);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{display:grid;place-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:56px;padding:4px 0;border-radius:14px;position:relative}
+nav.tabs button[aria-current=page]{color:var(--navy)}
+:root:not([data-theme=light]) nav.tabs button[aria-current=page]{color:light-dark(var(--navy),#fff)}
+nav.tabs button[aria-current=page] .ic{color:var(--pink)}
+nav.tabs .rec{color:#fff}
+nav.tabs .rec span.pill{display:grid;place-items:center;width:52px;height:36px;border-radius:18px;background:var(--navy);box-shadow:0 4px 12px rgba(11,31,75,.25)}
+nav.tabs .rec .ic{color:#fff!important}
+nav.tabs .rec span.t{color:var(--mute)}
+nav.tabs .rec[aria-current=page] span.pill{background:var(--pink)}
+.navbadge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--pink);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;line-height:18px}
+@media(min-width:960px){
+  nav.tabs{top:calc(84px + env(safe-area-inset-top));bottom:auto;left:max(16px,calc(50% - 540px + 16px));right:auto;width:200px;display:flex;flex-direction:column;gap:4px;background:transparent;box-shadow:none;padding:8px 0}
+  nav.tabs button{display:flex;justify-content:flex-start;gap:12px;font-size:15px;padding:0 14px;min-height:48px}
+  nav.tabs button[aria-current=page]{background:var(--card);box-shadow:var(--shadow)}
+  nav.tabs .rec span.pill{width:32px;height:32px;border-radius:10px}
+  nav.tabs .rec span.t{color:var(--mute)}
+  nav.tabs .rec[aria-current=page] span.t{color:var(--ink)}
+  .navbadge{position:static;margin-left:auto}
+  main{padding:4px 16px 48px calc(16px + 216px)}
+}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--navy);color:#fff;border-radius:16px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 32px rgba(0,0,0,.28);width:max-content;max-width:calc(100vw - 32px);animation:up .2s var(--ease)}
+.toast button{color:#fff;border:1.5px solid rgba(255,255,255,.35);min-height:38px}
+@media(min-width:960px){.toast{bottom:24px}}
+.pend{color:var(--amber);font-weight:700}
+#demoNet.net-off{background:var(--pinkSoft);color:var(--pink)}
+.skel{background:var(--line);border-radius:12px;animation:pulse 1.2s infinite}
+</style>
+<header class="top">
+  <div class="in">
+    <svg width="40" height="40" aria-hidden="true" style="flex:none;border-radius:11px"><use href="#logo"/></svg>
+    <div class="name"><h1 id="bizName">Shutrbook</h1><div class="who" id="who"></div></div>
+    <button id="installBtn" class="btn-pink" hidden>Install</button>
+    <button id="demoNet" class="icon-btn" type="button" hidden aria-pressed="false"></button>
+    <button id="settingsBtn" class="icon-btn" hidden aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+    <button id="logout" class="icon-btn" aria-label="Lock the app"><svg class="ic"><use href="#i-lock"/></svg></button>
+  </div>
+</header>
+<nav class="tabs" aria-label="Main">
+  <button data-v="today" aria-current="page"><svg class="ic"><use href="#i-home"/></svg><span>Today</span></button>
+  <button data-v="record" class="rec"><span class="pill"><svg class="ic"><use href="#i-plus"/></svg></span><span class="t">Record</span></button>
+  <button data-v="clients"><svg class="ic"><use href="#i-users"/></svg><span>Clients</span><span class="navbadge" id="navOver" hidden></span></button>
+  <button data-v="stock"><svg class="ic"><use href="#i-box"/></svg><span id="navStockT">Stock</span><span class="navbadge" id="navLow" hidden></span></button>
+  <button data-v="history"><svg class="ic"><use href="#i-list"/></svg><span>History</span></button>
+</nav>
+<main>
+<div class="card row" id="status" role="status" hidden style="background:var(--amberSoft);color:var(--amber);box-shadow:none;font-size:14px"></div>
+<div class="card row" id="syncBar" role="status" hidden style="background:var(--soft);box-shadow:none;font-size:14px;align-items:center;gap:12px"><svg class="ic" aria-hidden="true" style="flex:none;color:var(--blue)"><use href="#i-list"/></svg><span id="syncText" style="flex:1"></span><button type="button" class="btn" id="syncNow" style="min-height:44px">Upload now</button></div>
+<p class="mute" id="iosHint" hidden>To install: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>.</p>
+
+<!-- TODAY -->
+<style>
+.hero{background:var(--navy);color:#fff;border-radius:22px;padding:20px;display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:end;overflow:hidden;position:relative}
+.hero .lab{color:#b9c4e4;font-size:14px}
+.hero .big{font-size:clamp(36px,10vw,52px)}
+.delta{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.12);white-space:nowrap}
+.delta.up{background:#1f6f43}.delta.down{background:var(--pink)}
+.spark{display:flex;gap:6px;align-items:flex-end;height:64px}
+.spark div{display:grid;justify-items:center;gap:4px;font-size:11px;color:#8f9cc4}
+.spark i{display:block;width:14px;border-radius:5px;background:#2b4386;min-height:3px}
+.spark .now i{background:var(--pink)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat .num{font-size:24px;margin:4px 0 2px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.quick button{background:var(--card);box-shadow:var(--shadow);border-radius:16px;min-height:76px;display:grid;place-items:center;gap:4px;font-size:14px;padding:10px 6px}
+.quick .ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.lrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lrow .sub{color:var(--mute);font-size:13px}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.restock{min-height:36px;font-size:13px;padding:0 12px}
+details.sum summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+details.sum summary::-webkit-details-marker{display:none}
+details.sum summary::after{content:"Show";font-size:14px;color:var(--blue);font-weight:600}
+details.sum[open] summary::after{content:"Hide"}
+#sumText{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px;margin:10px 0 12px;font:14.5px/1.55 "Red Hat Text",sans-serif}
+.sample{background:var(--amberSoft);color:var(--amber);border-radius:16px;padding:12px 14px;font-size:14px}
+</style>
+<section class="view" id="v-today">
+  <div id="todaySkel"><div class="skel" style="height:150px;border-radius:22px;margin-bottom:14px"></div><div class="skel" style="height:90px"></div></div>
+  <div class="hero" id="hero" hidden></div>
+  <div class="stats" id="stats"></div>
+  <div class="quick" id="quick"></div>
+  <div class="cols">
+    <div class="card" id="owedCard" hidden><div class="row between"><h2>Money owed to you</h2><span class="mute" id="owedCount"></span></div><div id="owedList"></div></div>
+    <div class="card" id="lowCard"><div class="row between"><h2>Running low</h2><span class="mute" id="lowCount"></span></div><div id="lowList"></div></div>
+    <div class="card"><h2 id="bestTitle">Best sellers today</h2><div id="bestList"></div></div>
+  </div>
+  <details class="card sum" id="sumBox"><summary><h2>Close-of-day summary</h2></summary>
+    <pre id="sumText"></pre>
+    <div class="row"><button class="btn" id="copySum">Copy summary</button><button class="btn-primary" id="sendNow" hidden>Email it now</button></div>
+    <p class="mute" id="sendNote" style="margin:10px 0 0"></p>
+  </details>
+  <div class="sample row between" id="sampleBar" hidden><span>You're looking at sample data.</span><button class="btn" id="clearSample" hidden style="min-height:38px">Remove sample data</button></div>
+</section>
+
+<!-- RECORD -->
+<style>
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);box-shadow:var(--shadow);padding:5px;border-radius:16px}
+.seg button{font-size:14px;padding:0 4px;color:var(--mute);border-radius:12px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.seg.n5 button{font-size:12.5px;padding:0 2px}
+.searchbox{position:relative}
+.searchbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.searchbox input{padding-left:44px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--card);box-shadow:var(--shadow);border-radius:16px;min-height:96px;padding:12px;display:grid;grid-template-rows:1fr auto;text-align:left;gap:6px;position:relative;border:2px solid transparent;font-weight:600}
+.tile .nm{font-size:15px;line-height:1.25}
+.tile .pr{font-family:"Red Hat Display",sans-serif;font-weight:800;font-size:17px}
+.tile .st{font-size:12px;color:var(--mute);font-weight:500}
+.tile.in-cart{border-color:var(--pink)}
+.tile .qb{position:absolute;top:-8px;right:-8px;background:var(--pink);color:#fff;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-size:14px;font-weight:800;padding:0 6px;box-shadow:0 2px 6px rgba(224,17,95,.4)}
+.cart{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;background:var(--card);border-radius:20px;box-shadow:0 -2px 0 var(--line),0 12px 36px rgba(11,31,75,.18);padding:14px;display:grid;gap:10px;animation:up .2s var(--ease)}
+@media(min-width:960px){.cart{bottom:16px}}
+.cline{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.cline .nm{font-weight:600;line-height:1.25}
+.cline .sub{font-size:13px;color:var(--mute)}
+.qty{display:flex;align-items:center;background:var(--soft);border-radius:12px}
+.qty button{width:40px;min-height:40px;padding:0;font-size:20px}
+.qty input{width:44px;min-height:40px;border:0;background:transparent;text-align:center;padding:0;font-weight:700}
+.clines{display:grid;gap:10px;max-height:34vh;overflow:auto}
+.cartTotal{display:flex;justify-content:space-between;align-items:baseline}
+.cartTotal .num{font-size:28px}
+.bigsave{width:100%;min-height:56px;font-size:17px;border-radius:16px}
+.amount{font-family:"Red Hat Display",sans-serif;font-weight:800;font-size:34px;min-height:68px;text-align:center}
+.form{display:grid;gap:16px}
+.more{color:var(--blue);padding:0;min-height:36px;justify-self:start}
+.helper{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warn{color:var(--amber);font-size:13px;margin:6px 0 0}
+</style>
+<section class="view" id="v-record" hidden>
+  <div class="seg" id="recSeg" role="group" aria-label="What are you recording?"></div>
+  <div class="card row between" id="afterSale" hidden style="background:var(--soft);box-shadow:none"><span><b>Sale saved.</b> <span class="mute">Send the customer a receipt?</span></span><span class="row"><button class="btn" id="asNo">Not now</button><button class="btn-primary" id="asYes">Send receipt</button></span></div>
+
+  <div id="pickArea" class="form">
+    <div class="searchbox"><svg class="ic"><use href="#i-search"/></svg><input id="itemQ" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off"></div>
+    <div class="chips" id="catChips"></div>
+    <p class="mute" id="pickHint" style="margin:-6px 0 0"></p>
+    <div class="tiles" id="tiles"></div>
+    <p class="mute" id="tilesEmpty" hidden></p>
+  </div>
+
+  <div class="cart" id="cart" hidden>
+    <div class="row between"><h2 id="cartTitle">Sale</h2><button class="btn" id="cartClear" style="min-height:36px;font-size:14px">Clear</button></div>
+    <div class="clines" id="clines"></div>
+    <p class="warn" id="cartWarn" hidden></p>
+    <div><span class="lbl">Paid by</span><div class="chips" id="cartMethods"></div></div>
+    <div class="cartTotal"><span class="mute" id="cartCount"></span><span class="num" id="cartTotal">₦0</span></div>
+    <button class="btn-primary bigsave" id="cartSave">Record sale</button>
+  </div>
+
+  <form class="card form" id="stockForm" hidden autocomplete="off">
+    <div class="row between"><div><div class="lbl" style="margin:0">Delivery of</div><h2 id="sfName"></h2><div class="mute" id="sfMeta"></div></div><button type="button" class="btn" id="sfChange">Change</button></div>
+    <div><label for="sfQty">How many came in?</label><div class="qty" style="width:max-content"><button type="button" id="sfMinus" aria-label="One less">−</button><input id="sfQty" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="sfPlus" aria-label="One more">+</button></div></div>
+    <div><label for="sfPaid">Total paid to the supplier (₦)</label><input id="sfPaid" class="amount" inputmode="decimal" placeholder="0" style="font-size:26px;min-height:56px;text-align:left"><p class="helper" id="sfEach"></p></div>
+    <div><span class="lbl">Paid by</span><div class="chips" id="sfMethods"></div></div>
+    <button class="btn-primary bigsave">Record stock in</button>
+  </form>
+
+  <form class="card form" id="moneyForm" hidden autocomplete="off">
+    <div><label for="mAmount" id="mLabel">Amount (₦)</label><input id="mAmount" class="amount" inputmode="decimal" placeholder="₦0"></div>
+    <div><span class="lbl">Category</span><div class="chips" id="mCats" style="flex-wrap:wrap"></div></div>
+    <div><span class="lbl">Paid by</span><div class="chips" id="mMethods"></div></div>
+    <div id="mExtra" hidden class="form">
+      <div><label for="mNote">Note</label><input id="mNote" maxlength="140" placeholder="Optional"></div>
+      <div><label for="mDate">Date</label><input id="mDate" type="date"></div>
+    </div>
+    <button type="button" class="more" id="mMore">+ Add a note or change the date</button>
+    <button class="btn-primary bigsave" id="mSave">Record expense</button>
+  </form>
+  <form class="card form" id="docForm" hidden autocomplete="off" novalidate>
+    <p class="sample" id="dLinkNote" hidden style="margin:0">This receipt is for the sale you just recorded, so the money won't be counted twice.</p>
+    <div class="two">
+      <div><label for="dName">Client name</label><input id="dName" list="clientList" maxlength="80" placeholder="e.g. Ada Okafor" autocomplete="off"></div>
+      <div><label for="dPhone">WhatsApp number</label><input id="dPhone" type="tel" inputmode="tel" maxlength="20" placeholder="0803 000 0000"></div>
+    </div>
+    <div><label for="dEmail">Email <span class="mute" style="font-weight:400">(optional)</span></label><input id="dEmail" type="email" inputmode="email" maxlength="120" placeholder="client@email.com"></div>
+    <datalist id="clientList"></datalist>
+    <div><span class="lbl" id="dPickLbl">Tap to add</span><div class="chips" id="dPick" style="flex-wrap:wrap"></div></div>
+    <div class="dlines" id="dLines"></div>
+    <button type="button" class="more" id="dAddLine">+ Add a line</button>
+    <div class="two" id="dDueWrap"><div><label for="dDue">Due date</label><input id="dDue" type="date"></div><div><label for="dDisc">Discount (₦)</label><input id="dDisc" inputmode="decimal" placeholder="0"></div></div>
+    <div id="dMethWrap"><span class="lbl">Paid by</span><div class="chips" id="dMethods"></div></div>
+    <label class="check" id="dVatWrap"><input type="checkbox" id="dVat"> Add VAT (7.5%)</label>
+    <div id="dNoteWrap" hidden><label for="dNote">Note on the document</label><input id="dNote" maxlength="300" placeholder="e.g. 50% deposit paid"></div>
+    <button type="button" class="more" id="dMore">+ Add a note<span id="dMoreDisc"> or discount</span></button>
+    <div class="cartTotal"><span class="mute" id="dSummary"></span><span class="num" id="dTotal">₦0</span></div>
+    <button class="btn-primary bigsave" id="dSave">Create receipt</button>
+  </form>
+  <p class="mute" id="recMsg" role="status"></p>
+</section>
+
+<!-- CLIENTS -->
+<style>
+.dlines{display:grid;gap:10px}
+.dline{display:grid;grid-template-columns:1fr 64px 118px 44px;gap:8px;align-items:center}
+.dline input{min-height:46px;padding:0 10px}
+.dline .icon-btn{width:44px;height:44px;box-shadow:none;background:var(--soft)}
+@media(max-width:520px){.dline{grid-template-columns:64px 1fr 44px}.dline [data-f=name]{grid-column:1/-1}}
+.dhead{display:grid;grid-template-columns:1fr 64px 118px 44px;gap:8px;font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:-4px}
+@media(max-width:520px){.dhead{display:none}}
+.check{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;accent-color:var(--navy)}
+.owed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.owed .num{font-size:20px}
+.paperwrap{background:var(--soft);border-radius:16px;padding:10px;margin:0 -6px}
+#dlgDoc{width:min(640px,96vw);padding:18px}
+.docacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:sticky;bottom:-18px;background:var(--card);padding:12px 0 2px;margin-top:4px}
+@media(min-width:600px){.docacts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.docacts button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:50px;font-size:15px;padding:0 8px;white-space:nowrap}
+.docacts #dWa{grid-column:1/-1;min-height:54px;font-size:16px}
+@media(max-width:520px){#dlgDoc{padding:14px}.paperwrap{padding:6px;margin:0 -4px}.paperwrap .dv{padding:16px}}
+.btn-wa{background:#1f8f4e;color:#fff}
+.typeopt{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;text-align:left;align-items:center;padding:14px;border:2px solid var(--line);border-radius:16px;width:100%;margin-bottom:10px;font-weight:400;background:var(--card)}
+.typeopt .ico{grid-row:span 2;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--navy)}
+.typeopt b{font-size:16px}.typeopt span.sub{color:var(--mute);font-size:13.5px}
+.typeopt:hover,.typeopt:focus-visible{border-color:var(--navy)}
+.logobox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logobox .pv{width:150px;height:64px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff;color:#8a94ad;font-size:13px;overflow:hidden}
+.logobox img{max-width:140px;max-height:56px;object-fit:contain}
+.sec{font:800 13px "Red Hat Display",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 10px}
+</style>
+<section class="view" id="v-clients" hidden>
+  <div class="card owed" id="owedTot"></div>
+  <div class="seg" id="cSeg" role="group" aria-label="Show" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-c="invoices" aria-pressed="true">Invoices</button><button data-c="receipts" aria-pressed="false">Receipts</button><button data-c="clients" aria-pressed="false">Clients</button></div>
+  <div class="chips" id="cStat"><button class="chip" data-s="open" aria-pressed="true">Not paid</button><button class="chip" data-s="overdue" aria-pressed="false">Overdue</button><button class="chip" data-s="paid" aria-pressed="false">Paid</button><button class="chip" data-s="all" aria-pressed="false">All</button></div>
+  <div class="searchbox"><svg class="ic"><use href="#i-search"/></svg><input id="cq" type="search" placeholder="Search clients or numbers" aria-label="Search clients or document numbers"></div>
+  <div class="card" style="padding:0 14px" id="clist"></div>
+  <p class="mute" id="cEmpty" hidden></p>
+  <button class="btn-pink fab" id="newDoc" hidden><svg class="ic"><use href="#i-plus"/></svg>New invoice</button>
+</section>
+
+<!-- STOCK -->
+<style>
+.toolbar{display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);text-align:left;width:100%;border-radius:0;min-height:64px;font-weight:400}
+.prow:last-of-type{border-bottom:0}
+.prow .nm{font-weight:700}
+.prow .meta{color:var(--mute);font-size:13px}
+.prow .q{text-align:right}
+.prow .q .num{font-size:22px}
+.prow .q small{display:block;font-size:12px;color:var(--mute)}
+.count input{width:96px;text-align:center;min-height:44px;font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;min-height:56px;border-radius:18px;padding:0 20px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(224,17,95,.35)}
+@media(min-width:960px){.fab{bottom:24px;right:max(16px,calc(50% - 540px + 16px))}}
+</style>
+<section class="view" id="v-stock" hidden>
+  <div class="toolbar">
+    <div class="searchbox"><svg class="ic"><use href="#i-search"/></svg><input id="pq" type="search" placeholder="Search stock" aria-label="Search stock"></div>
+    <div class="chips" id="pFilter">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="low" aria-pressed="false">Running low</button>
+      <button class="chip" data-f="service" aria-pressed="false">Services</button>
+    </div>
+  </div>
+  <div class="row" id="ownerTools" hidden><button class="btn" id="importBtn">Import a list</button><button class="btn" id="countBtn">Count stock</button></div>
+  <div class="sample row" id="noCost" hidden><svg class="ic"><use href="#i-alert"/></svg><span id="noCostText"></span></div>
+  <div class="card row between" id="countBar" hidden><span class="mute">Type what's on the shelf. Only changed items are saved.</span><span class="row"><button class="btn" id="countCancel">Cancel</button><button class="btn-primary" id="countSave">Save counts</button></span></div>
+  <div class="card" style="padding:4px 14px"><div id="plist"></div><p class="mute" id="pEmpty" hidden style="padding:12px 0"></p></div>
+  <button class="btn-pink fab" id="addItem" hidden><svg class="ic"><use href="#i-plus"/></svg>Add item</button>
+</section>
+
+<!-- HISTORY -->
+<style>
+.day{margin-top:4px}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;padding:6px 4px 8px;font-weight:700;font-size:14px;color:var(--mute)}
+.hrow{border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hmain{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:12px 0;width:100%;text-align:left;border-radius:0;font-weight:400;min-height:60px}
+.hrow .dot{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;grid-row:span 2}
+.hrow .t{font-weight:700}
+.hrow .meta{color:var(--mute);font-size:13px;grid-column:2}
+.hrow .amt{font-family:"Red Hat Display",sans-serif;font-weight:800;text-align:right;white-space:nowrap;grid-row:span 2}
+.hact{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:0 0 12px}
+.in{color:var(--blue)}.out{color:var(--pink)}.neu{color:var(--mute)}
+.ptot{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.ptot .num{font-size:19px}
+</style>
+<section class="view" id="v-history" hidden>
+  <div class="chips" id="hPeriod">
+    <button class="chip" data-p="today" aria-pressed="true">Today</button>
+    <button class="chip" data-p="week" aria-pressed="false">7 days</button>
+    <button class="chip" data-p="month" aria-pressed="false">This month</button>
+    <button class="chip" data-p="all" aria-pressed="false">All</button>
+  </div>
+  <div class="row" style="flex-wrap:nowrap"><select id="hType" aria-label="Type" style="flex:0 0 150px"><option value="">Everything</option><option value="sale">Sales</option><option value="expense">Expenses</option><option value="stock">Stock in</option><option value="income">Money in</option><option value="adjust">Stock counts</option></select><div class="searchbox" style="flex:1"><svg class="ic"><use href="#i-search"/></svg><input id="hq" type="search" placeholder="Search" aria-label="Search entries"></div></div>
+  <div class="card ptot" id="pTot"></div>
+  <div id="hlist"></div>
+  <p class="mute" id="hEmpty" hidden>Nothing recorded in this period.</p>
+  <div class="row"><button class="btn" id="copyCsv">Copy as CSV (for Excel)</button><button class="btn" id="refresh">Refresh</button></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;padding:22px;background:var(--card);color:var(--ink);width:min(480px,94vw);max-height:90vh;overflow:auto;box-shadow:0 24px 64px rgba(0,0,0,.3)}
+dialog[open]{animation:up .2s var(--ease)}
+dialog::backdrop{background:rgba(7,15,38,.55)}
+dialog h2{font-size:21px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:0 12px}
+.f{margin-bottom:14px}
+</style>
+<dialog id="dlgSet"><form id="setForm">
+  <h2>Business settings</h2>
+  <div class="f"><label for="sName">Business name</label><input id="sName" maxlength="60"></div>
+  <div class="f" id="sTypeWrap"><span class="lbl">What the business sells</span><div class="seg" id="sType" style="grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:none;background:var(--soft)"><button type="button" data-bt="products">Products</button><button type="button" data-bt="services">Services</button><button type="button" data-bt="both">Both</button></div><p class="helper">This changes the tabs and what you can record.</p></div>
+  <div id="sDocs">
+  <div class="sec">On receipts and invoices</div>
+  <div class="f"><span class="lbl">Logo</span><div class="logobox"><div class="pv" id="logoPv">No logo yet</div><span class="row"><button type="button" class="btn" id="logoPick">Upload logo</button><button type="button" class="btn" id="logoDel" hidden>Remove</button></span></div><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden><p class="helper" id="logoMsg">A PNG or JPG. It's shrunk to fit, so any size works.</p></div>
+  <div class="f"><label for="sAddr">Address</label><input id="sAddr" maxlength="200" placeholder="Shop 12, Market Road, Lagos"></div>
+  <div class="two"><div class="f"><label for="sPhone">Phone</label><input id="sPhone" type="tel" maxlength="40"></div><div class="f"><label for="sBizEmail">Business email</label><input id="sBizEmail" type="email" maxlength="80"></div></div>
+  <div class="two"><div class="f"><label for="sBank">Bank</label><input id="sBank" maxlength="60" placeholder="e.g. GTBank"></div><div class="f"><label for="sAcct">Account number</label><input id="sAcct" inputmode="numeric" maxlength="20"></div></div>
+  <div class="f"><label for="sAcctName">Account name</label><input id="sAcctName" maxlength="80"><p class="helper">Printed on invoices so clients can pay by transfer.</p></div>
+  <div class="f"><label for="sFooter">Thank-you note</label><input id="sFooter" maxlength="200" placeholder="Thank you for your patronage."></div>
+  <label class="check f"><input type="checkbox" id="sVat"> Charge VAT (7.5%)</label><p class="helper" style="margin:-10px 0 14px">Only switch this on if the business is registered for VAT.</p>
+  </div>
+  <div class="sec">Evening summary</div>
+  <div class="f"><label for="sEmail">Email the evening summary to</label><input id="sEmail" type="email" maxlength="120"></div>
+  <div class="f"><label for="sHour">Send it at</label><select id="sHour"></select></div>
+  <div class="f"><label for="staffLink">Staff link</label><div class="row" style="flex-wrap:nowrap"><input id="staffLink" readonly><button type="button" class="btn" id="copyLink">Copy</button></div><p class="helper">Send this to staff. They open it, enter their PIN and install the app. Names and PINs are in the Staff tab of your Google Sheet.</p></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn-primary">Save</button></div>
+</form></dialog>
+<dialog id="dlgItem"><form id="itemForm">
+  <h2 id="itemTitle">Add item</h2>
+  <div class="f"><span class="lbl">Type</span><div class="seg" style="grid-template-columns:1fr 1fr;box-shadow:none;background:var(--soft)" id="kindSeg"><button type="button" data-k="product" aria-pressed="true">Product</button><button type="button" data-k="service" aria-pressed="false">Service</button></div></div>
+  <div class="f"><label for="iName">Name</label><input id="iName" maxlength="80" required placeholder="e.g. Sugar 1kg"></div>
+  <div class="two">
+    <div class="f"><label for="iPrice">Selling price (₦)</label><input id="iPrice" inputmode="decimal"></div>
+    <div class="f"><label for="iCost" id="iCostLbl">Cost price (₦)</label><input id="iCost" inputmode="decimal"></div>
+  </div>
+  <p class="helper" id="iMargin" style="margin:-6px 0 12px"></p>
+  <div class="two" id="stockFields">
+    <div class="f" id="iStockWrap"><label for="iStock">Stock now</label><input id="iStock" inputmode="numeric"></div>
+    <div class="f"><label for="iReorder">Warn me at</label><input id="iReorder" inputmode="numeric" placeholder="e.g. 5"></div>
+  </div>
+  <div class="two">
+    <div class="f"><label for="iUnit">Unit</label><input id="iUnit" maxlength="20" placeholder="carton, bag, pack"></div>
+    <div class="f"><label for="iCat">Category</label><input id="iCat" maxlength="40" list="catList" placeholder="Food, Drinks"></div>
+  </div>
+  <datalist id="catList"></datalist>
+  <p class="helper" id="iHint" style="margin:0 0 12px"></p>
+  <div class="row between"><button type="button" class="btn" id="iArchive" hidden style="color:var(--pink)">Hide item</button><span class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn-primary">Save</button></span></div>
+</form></dialog>
+<dialog id="dlgImport"><form id="importForm">
+  <h2>Import a list of items</h2>
+  <p class="mute" style="margin-top:0">One item per line: <b>name, cost price, selling price, stock, warn-me-at level, unit, category</b>. Copy rows straight from Excel or Google Sheets. Items with the same name are updated.</p>
+  <textarea id="importText" placeholder="Sugar 1kg, 1500, 1800, 40, 15, bag, Food&#10;Bottled water 75cl, 2200, 2800, 10, 6, pack, Drinks"></textarea>
+  <p class="mute" id="importMsg" role="status"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>Close</button><button class="btn-primary">Import</button></div>
+</form></dialog>
+<dialog id="dlgDoc">
+  <div class="row between" style="margin-bottom:10px"><h2 id="docHead" style="margin:0;font-size:19px">Receipt</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="paperwrap"><div id="docPaper"></div></div>
+  <div class="card form" id="docPay" hidden style="margin-top:12px;background:var(--soft);box-shadow:none">
+    <div><label for="pAmt">Amount received (₦)</label><input id="pAmt" class="amount" inputmode="decimal" style="font-size:26px;min-height:56px;text-align:left"></div>
+    <div><span class="lbl">Paid by</span><div class="chips" id="pMethods"></div></div>
+    <button type="button" class="btn-primary bigsave" id="pSave">Save payment</button>
+  </div>
+  <div class="row" id="docEmailRow" hidden style="margin-top:12px;flex-wrap:nowrap"><input id="dTo" type="email" inputmode="email" placeholder="client@email.com" aria-label="Send to email"><button type="button" class="btn-primary" id="dSendEmail">Send</button></div>
+  <div class="docacts">
+    <button type="button" class="btn-wa" id="dWa"><svg class="ic"><use href="#i-chat"/></svg>Send on WhatsApp</button>
+    <button type="button" class="btn" id="dRemind" hidden><svg class="ic"><use href="#i-chat"/></svg>Send a reminder</button>
+    <button type="button" class="btn" id="dSharePdf" hidden><svg class="ic"><use href="#i-share"/></svg>Share PDF</button>
+    <button type="button" class="btn" id="dEmailBtn"><svg class="ic"><use href="#i-mail"/></svg>Email</button>
+    <button type="button" class="btn" id="dPdf"><svg class="ic"><use href="#i-down"/></svg>Download PDF</button>
+    <button type="button" class="btn-primary" id="dPaid">Mark as paid</button>
+    <button type="button" class="btn" id="dVoid" hidden style="color:var(--pink)">Cancel invoice</button>
+  </div>
+  <p class="mute" id="docMsg" role="status" style="margin:10px 0 0"></p>
+</dialog>
+<dialog id="dlgType">
+  <h2>What does your business sell?</h2>
+  <p class="mute" style="margin-top:-8px">The app sets itself up to match. You can change this later in Settings.</p>
+  <button type="button" class="typeopt" data-bt="products"><span class="ico"><svg class="ic"><use href="#i-box"/></svg></span><b>Products</b><span class="sub">Goods on a shelf. Sales, stock and running-low alerts.</span></button>
+  <button type="button" class="typeopt" data-bt="services"><span class="ico"><svg class="ic"><use href="#i-doc"/></svg></span><b>Services</b><span class="sub">Work for clients. Receipts, invoices and money owed.</span></button>
+  <button type="button" class="typeopt" data-bt="both"><span class="ico"><svg class="ic"><use href="#i-users"/></svg></span><b>Both</b><span class="sub">Products and services, with everything above.</span></button>
+</dialog>
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="undo" hidden>Undo</button></div>
+</div>
+
+<script src="docview.js"></script>
+<script>
+{
+document.head.insertAdjacentHTML("beforeend",`<style>${window.DocView?DocView.css:""}</style>`);
+const EXP=["Fuel and generator","Rent","Salaries and wages","Transport and delivery","Electricity and utilities","Data and airtime","Marketing","Supplies","Repairs","Bank charges","Other expense"];
+const INC=["Customer deposit","Transfer in","Services","Other income"];
+const METHODS=["Cash","Transfer","POS","Card","Mobile money"];
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const nf=new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0});
+const money=n=>nf.format(Math.round(n||0));
+const num=v=>{const n=Number(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(n)?n:0};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse=s=>{const[a,b,c]=String(s).split("-").map(Number);return new Date(a,b-1,c)};
+const nice=s=>{const d=s===today()?"Today":s===daysAgo(1)?"Yesterday":parse(s).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});return d};
+const today=()=>ymd(new Date());
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
+const urlOf=id=>`https://script.google.com/macros/s/${id}/exec`;
+const idOf=u=>{u=String(u||"").trim();const m=u.match(/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([\w-]{20,})\/exec\/?$/);return m?m[1]:(/^[\w-]{20,}$/.test(u)?u:null)};
+const fmtInput=el=>{const v=el.value.replace(/[^\d.]/g,"");const[a,...r]=v.split(".");el.value=(a?Number(a).toLocaleString("en-NG"):"")+(r.length?"."+r.join("").slice(0,2):"")};
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch{}};
+const NEED="2.3.0";
+const older=(v,w)=>{const A=String(v||"0").split(".").map(Number),B=w.split(".").map(Number);for(let i=0;i<3;i++){if((A[i]||0)!==(B[i]||0))return(A[i]||0)<(B[i]||0)}return false};
+
+let bizId=null,pin=null,me=null,entries=[],products=[],low=[],settings={},view="today",busy=false,countMode=false;
+let profile={},clients=[],docs=[],hasDocs=false,lastSale=null;
+const isOwner=()=>me?.role==="owner";
+const bizType=()=>hasDocs&&profile.type?profile.type:"products";
+const REC={products:["sale","expense","stock","income"],services:["receipt","invoice","expense","income"],both:["sale","receipt","invoice","expense","stock"]};
+const RL={sale:"Sale",receipt:"Receipt",invoice:"Invoice",expense:"Expense",stock:"Stock in",income:"Money in"};
+const VIEWS=()=>bizType()==="products"?["today","record","stock","history"]:["today","record","clients","stock","history"];
+const openInv=()=>docs.filter(d=>d.kind==="invoice"&&["unpaid","part","overdue"].includes(d.status));
+const daysAhead=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+
+async function call(action,extra={}){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+  try{
+    const r=await fetch(urlOf(bizId),{method:"POST",body:JSON.stringify({action,pin,...extra}),signal:ac.signal});
+    if(!r.ok)throw new Error("http");
+    return await r.json();
+  }finally{clearTimeout(t)}
+}
+/* offline: entries wait on the phone and upload when the connection is back */
+const QK=()=>"db_q_"+bizId,newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+const getQ=()=>{try{return JSON.parse(localStorage.getItem(QK())||"[]")}catch{return[]}};
+function setQ(q){try{localStorage.setItem(QK(),JSON.stringify(q))}catch{}renderSync()}
+let flushing=false,offline=false;
+function pendingEntry(x,by){
+  const p=products.find(z=>z.id===x.itemId);
+  const e={...x,id:x.cid,amount:num(x.amount),qty:num(x.qty),by:by||me?.name||"",createdAt:new Date().toISOString(),item:p?.name||"",
+    category:x.type==="sale"?(p?.kind==="service"?"Services":"Sales"):x.type==="stock"?"Stock purchase":(x.category||""),
+    unitCost:x.type==="sale"?(p?.cost??null):x.type==="stock"?num(x.unitCost):null,pending:true,sample:false};
+  if(p&&p.kind==="product"&&p.stock!=null){if(x.type==="sale")p.stock-=e.qty;if(x.type==="stock")p.stock+=e.qty}
+  entries.unshift(e);return e;
+}
+async function addEntry(entry){
+  entry.cid=entry.cid||newId();
+  if(!offline||navigator.onLine){try{const j=await call("add",{entry});offline=false;return j}catch{offline=true}}
+  const q=getQ();q.push({entry,by:me?.name||"",at:Date.now()});setQ(q);
+  return {ok:true,id:entry.cid,queued:true};
+}
+function dropQueued(ids){
+  const q=getQ(),qs=new Set(q.map(i=>i.entry.cid)),local=ids.filter(id=>qs.has(id));
+  if(!local.length)return ids;
+  setQ(q.filter(i=>!local.includes(i.entry.cid)));
+  entries.filter(e=>local.includes(e.id)).forEach(e=>{const p=products.find(z=>z.id===e.itemId);if(p&&p.kind==="product"&&p.stock!=null){if(e.type==="sale")p.stock+=e.qty;if(e.type==="stock")p.stock-=e.qty}});
+  entries=entries.filter(e=>!local.includes(e.id));render();
+  return ids.filter(id=>!local.includes(id));
+}
+async function undoEntries(ids,msg){
+  const rest=dropQueued(ids);
+  for(const id of rest){try{await call("delete",{id})}catch{toast("Couldn't undo. Delete it in History.");return}}
+  if(rest.length)await refresh();
+  toast(msg);
+}
+async function flush(){
+  let q=getQ();if(flushing||!q.length||!pin||!bizId)return;
+  flushing=true;renderSync();let sent=0;const failed=[];
+  while(q.length){
+    const it=q[0];let j;
+    try{j=await call("add",{entry:it.entry})}catch{offline=true;break}
+    offline=false;
+    if(j.error==="pin")break;
+    if(j.ok)sent++;else failed.push(it.entry);
+    q=getQ();q.shift();setQ(q);
+  }
+  flushing=false;renderSync();
+  if(failed.length)toast(`${failed.length} saved entr${failed.length>1?"ies":"y"} couldn't upload (the item may have been removed). Check History.`);
+  else if(sent)toast(`${sent} saved entr${sent>1?"ies":"y"} uploaded.`);
+  return sent+failed.length;
+}
+function renderSync(){
+  const el=$("syncBar");if(!el)return;const n=getQ().length;
+  el.hidden=!n;if(!n)return;
+  const things=`${n} entr${n>1?"ies":"y"}`;
+  $("syncText").textContent=flushing?`Uploading ${things}…`:offline?`${things} saved on this phone, waiting to upload.`:`${things} waiting to upload.`;
+  $("syncNow").hidden=flushing;
+}
+async function pinHash(p){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bizId+"|"+p));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("")}catch{return null}}
+function saveCache(j){
+  pinHash(pin).then(h=>{if(!h)return;try{
+    const slim={...j,entries:(j.entries||[]).slice(0,1500),documents:(j.documents||[]).slice(0,500)};
+    localStorage.setItem("db_c_"+h,JSON.stringify({at:Date.now(),biz:bizId,j:slim}));
+    const idx=JSON.parse(localStorage.getItem("db_ci")||"[]").filter(x=>x!==h);idx.unshift(h);
+    idx.slice(4).forEach(x=>localStorage.removeItem("db_c_"+x));localStorage.setItem("db_ci",JSON.stringify(idx.slice(0,4)));
+  }catch{}});
+}
+async function readCache(){const h=await pinHash(pin);if(!h)return null;try{const c=JSON.parse(localStorage.getItem("db_c_"+h)||"null");return c&&c.biz===bizId?c:null}catch{return null}}
+function offlineNote(at){
+  offline=true;
+  const t=at?new Date(at).toLocaleString("en-GB",{weekday:"short",hour:"numeric",minute:"2-digit"}):"";
+  status(`You're offline${t?`. Showing figures from ${t}`:""}. Sales, expenses and stock you record now are saved on this phone and upload when you're back online.`);
+  renderSync();
+}
+addEventListener("online",()=>{offline=false;refresh()});
+addEventListener("offline",()=>{offline=true;renderSync()});
+let tt;
+function toast(msg,undoFn){
+  $("toastMsg").textContent=msg;$("toast").hidden=false;
+  $("undo").hidden=!undoFn;$("undo").onclick=undoFn?()=>{$("toast").hidden=true;undoFn()}:null;
+  clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,undoFn?7000:2600);
+}
+function status(msg){$("status").hidden=!msg;$("status").textContent=msg||""}
+
+/* connect and login */
+function show(id){["connect","login","app"].forEach(x=>$(x).hidden=x!==id)}
+const qp=new URLSearchParams(location.search).get("b");
+if(qp&&idOf(qp)){store.set("db_biz",idOf(qp));history.replaceState(null,"",location.pathname)}
+bizId=store.get("db_biz");pin=store.get("db_pin");
+if(window.DB_DEMO){bizId=window.DB_DEMO;$("demoPins").hidden=false;$("changeBiz").hidden=true}
+if(window.DB_DEMO){const dn=$("demoNet"),W='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/></svg>',X='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4.2-2.9M10 4.6A15 15 0 0 1 22 8.8"/><path d="M5 12.5a10 10 0 0 1 4-2.4M14.6 10.3a10 10 0 0 1 4.4 2.2"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/><path d="M3 3l18 18"/></svg>',paint=()=>{const off=localStorage.getItem("db_demo_off")==="1";dn.innerHTML=off?X:W;dn.setAttribute("aria-pressed",off);dn.setAttribute("aria-label",off?"Preview only: internet is off. Turn it on":"Preview only: turn the internet off");dn.title=off?"Preview: turn internet on":"Preview: turn internet off";dn.classList.toggle("net-off",off)};dn.hidden=false;paint();
+  dn.addEventListener("click",()=>{const off=localStorage.getItem("db_demo_off")==="1";localStorage.setItem("db_demo_off",off?"0":"1");paint();toast(off?"Internet back on (preview).":"Internet turned off (preview). Try recording a sale.");if(off){offline=false;refresh()}else{offline=true;renderSync()}})}
+
+$("connForm").addEventListener("submit",async e=>{
+  e.preventDefault();const id=idOf($("connUrl").value);
+  if(!id){$("connErr").textContent="That doesn't look like an Apps Script web app link ending in /exec.";return}
+  $("connErr").textContent="Checking…";
+  try{const j=await (await fetch(urlOf(id))).json();if(!j.ok)throw 0;bizId=id;store.set("db_biz",id);$("connErr").textContent="";startLogin(j.business)}
+  catch{$("connErr").textContent="Couldn't reach that link. Check it's deployed with access set to Anyone."}
+});
+$("changeBiz").addEventListener("click",()=>{store.set("db_biz",null);store.set("db_pin",null);bizId=null;pin=null;show("connect")});
+let typed="",pinT;
+$("pad").innerHTML=["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k=>k?`<button type="button" data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>`:"<span></span>").join("");
+const drawDots=()=>{$("dots").innerHTML=Array.from({length:Math.max(4,typed.length)},(_,i)=>`<i class="${i<typed.length?"on":""}"></i>`).join("")};
+async function tryPin(){
+  $("loginErr").textContent="Checking…";pin=typed;
+  try{
+    const j=await call("list");
+    if(!j.ok){pin=null;typed="";drawDots();$("dots").classList.remove("shake");void $("dots").offsetWidth;$("dots").classList.add("shake");$("loginErr").textContent=j.error==="pin"?"Wrong PIN. Try again.":"Something went wrong. Try again.";return}
+    store.set("db_pin",typed);typed="";$("loginErr").textContent="";show("app");load(j);go(store.get("db_view")||"today");
+  }catch{
+    const c=await readCache();
+    if(c){store.set("db_pin",typed);typed="";$("loginErr").textContent="";show("app");load(c.j,true);go(store.get("db_view")||"today");offlineNote(c.at);return}
+    pin=null;typed="";drawDots();$("loginErr").textContent="No connection. Check your internet and try again. (Each PIN must sign in once with internet on this phone.)"}
+}
+$("pad").addEventListener("click",e=>{
+  const k=e.target.closest("button")?.dataset.k;if(!k)return;buzz();
+  if(k==="⌫")typed=typed.slice(0,-1);else if(typed.length<8)typed+=k;
+  drawDots();clearTimeout(pinT);
+  if(typed.length>=4)pinT=setTimeout(tryPin,typed.length>=6?0:650);
+});
+document.addEventListener("keydown",e=>{if($("login").hidden)return;if(/^\d$/.test(e.key))$("pad").querySelector(`[data-k="${e.key}"]`)?.click();if(e.key==="Backspace")$("pad").querySelector('[data-k="⌫"]').click()});
+async function startLogin(name){
+  show("login");typed="";drawDots();$("loginErr").textContent="";
+  if(name)$("loginBiz").textContent=name;
+  else try{const j=await (await fetch(urlOf(bizId))).json();if(j.business)$("loginBiz").textContent=j.business}catch{}
+}
+$("logout").addEventListener("click",()=>{store.set("db_pin",null);pin=null;me=null;cart=[];startLogin($("bizName").textContent)});
+
+/* navigation */
+function go(v){
+  if(!VIEWS().includes(v))v="today";
+  view=v;store.set("db_view",v);
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"page":"false"));
+  document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
+  $("addItem").hidden=!(v==="stock"&&isOwner()&&!countMode);
+  $("newDoc").hidden=v!=="clients";
+  render();window.scrollTo({top:0});
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
+
+/* data */
+function load(j,fromCache){
+  me=j.me;settings=j.settings||{};low=j.low||[];
+  hasDocs=!!j.profile;profile=j.profile||{};clients=j.clients||[];
+  docs=(j.documents||[]).map(d=>({...d,total:num(d.total),paid:num(d.paid),subtotal:num(d.subtotal),discount:num(d.discount),vat:num(d.vat)}));
+  products=(j.products||[]).map(p=>({...p,price:num(p.price),stock:p.stock==null||p.stock===""?null:num(p.stock)}));
+  entries=(j.entries||[]).map(e=>({...e,amount:num(e.amount),qty:num(e.qty),date:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:today(),sample:String(e.id).startsWith("sample-")}));
+  const name=settings.name||"Shutrbook";$("bizName").textContent=name;$("loginBiz").textContent=name;document.title=name;
+  $("who").textContent=`${me.name}${isOwner()&&me.name.toLowerCase()!=="owner"?" · owner":""} · ${new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}`;
+  $("settingsBtn").hidden=!isOwner();$("sendNow").hidden=!isOwner();$("clearSample").hidden=!isOwner();
+  if(!Array.isArray(j.products))status(isOwner()?"Your Google Sheet is still on version 1, so items and stock won't work yet. Paste the new Code.gs into Apps Script, run setup, then Deploy, Manage deployments, New version.":"");
+  else status(isOwner()&&older(j.version,NEED)?`An update is available for this business's Google Sheet (it has ${j.version?"version "+j.version:"an older version"}; the latest is ${NEED}).`:"");
+  const have=new Set(entries.map(e=>e.id));
+  getQ().forEach(it=>{if(!have.has(it.entry.cid))pendingEntry(it.entry,it.by)});
+  if(!fromCache){offline=false;saveCache(j)}
+  renderSync();
+  $("todaySkel").hidden=true;
+  applyLayout();
+  render();
+  if(!fromCache&&isOwner()&&hasDocs&&!profile.type&&!$("dlgType").open)$("dlgType").showModal();
+}
+function applyLayout(){
+  const vs=VIEWS();
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.hidden=!vs.includes(b.dataset.v));
+  document.querySelector("nav.tabs").style.gridTemplateColumns=`repeat(${vs.length},1fr)`;
+  $("navStockT").textContent=bizType()==="services"?"Services":"Stock";
+  const opts=REC[bizType()];
+  if(!opts.includes(rType)&&!(rType==="receipt"&&dLinked))rType=opts[0];
+  $("recSeg").className="seg"+(opts.length>4?" n5":"");
+  $("recSeg").style.gridTemplateColumns=`repeat(${opts.length},minmax(0,1fr))`;
+  $("recSeg").innerHTML=opts.map(t=>`<button data-t="${t}" aria-pressed="${t===rType}">${RL[t]}</button>`).join("");
+  const Q={sale:["New sale","i-cart","var(--pinkSoft)","var(--pink)"],receipt:["Receipt","i-doc","var(--pinkSoft)","var(--pink)"],invoice:["Invoice","i-doc","var(--soft)","var(--blue)"],expense:["Expense","i-out","var(--soft)","var(--ink)"],stock:["Stock in","i-truck","var(--amberSoft)","var(--amber)"]};
+  const qs=bizType()==="products"?["sale","expense","stock"]:bizType()==="services"?["receipt","invoice","expense"]:["sale","invoice","stock"];
+  $("quick").innerHTML=qs.map(t=>`<button data-go="${t}"><span class="ico" style="background:${Q[t][2]};color:${Q[t][3]}"><svg class="ic"><use href="#${Q[t][1]}"/></svg></span>${Q[t][0]}</button>`).join("");
+  if(!VIEWS().includes(view))go("today");
+}
+async function refresh(){
+  if(!pin||!bizId||busy)return;
+  await flush();
+  try{const j=await call("list");if(j.ok)load(j);else if(j.error==="pin"){store.set("db_pin",null);startLogin()}}
+  catch{offlineNote()}
+}
+$("refresh").addEventListener("click",refresh);
+$("syncNow").addEventListener("click",()=>{offline=false;refresh()});
+setInterval(()=>{if(!document.hidden&&!$("app").hidden&&!countMode&&!cart.length)refresh()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden&&!countMode&&!cart.length)refresh()});
+
+function totals(list){
+  const t={sales:0,cogs:0,uncosted:0,expenses:0,stockSpend:0,adjust:0,items:0,count:0};
+  list.forEach(e=>{
+    if(e.type==="sale"||e.type==="income"){t.sales+=e.amount;if(e.type==="sale"){t.count++;t.items+=e.qty;if(e.unitCost==null)t.uncosted+=e.amount;else t.cogs+=e.unitCost*e.qty}}
+    else if(e.type==="expense")t.expenses+=e.amount;else if(e.type==="stock")t.stockSpend+=e.amount;else if(e.type==="adjust")t.adjust+=e.amount;
+  });
+  t.gross=t.sales-t.cogs;t.net=t.gross-t.expenses+t.adjust;return t;
+}
+const isLow=p=>low.some(l=>l.id===p.id);
+const stockBadge=p=>p.kind==="service"||p.stock==null?"":p.stock<=0?`<span class="badge b-out">Out</span>`:isLow(p)?`<span class="badge b-low">Low</span>`:"";
+const fill=p=>{if(p.stock==null)return 0;const cap=Math.max((p.reorder||0)*3,p.stock,1);return Math.max(0,Math.min(100,p.stock/cap*100))};
+const fillColor=p=>p.stock<=0?"var(--pink)":isLow(p)?"var(--amber)":"var(--blue)";
+
+function render(){
+  if(!me)return;
+  $("navLow").hidden=!low.length;$("navLow").textContent=low.length;
+  const ov=openInv().filter(d=>d.status==="overdue").length;$("navOver").hidden=!ov;$("navOver").textContent=ov;
+  ({today:renderToday,record:renderRecord,clients:renderClients,stock:renderStock,history:renderHistory})[view]();
+}
+
+/* today */
+function renderToday(){
+  const td=entries.filter(e=>e.date===today()),T=totals(td);
+  const yd=entries.filter(e=>e.date===daysAgo(1)),Y=totals(yd);
+  const own=isOwner(),main=own?T.net:T.sales,prev=own?Y.net:Y.sales,svc=bizType()==="services",oi=openInv(),owed=oi.reduce((a,d)=>a+d.total-d.paid,0);
+  const diff=main-prev,dcls=yd.length?(diff>=0?"up":"down"):"";
+  const days=[...Array(7)].map((_,i)=>daysAgo(6-i)).map(d=>({d,v:Math.max(0,own?totals(entries.filter(e=>e.date===d)).net:totals(entries.filter(e=>e.date===d)).sales)}));
+  const mx=Math.max(1,...days.map(x=>x.v));
+  $("hero").hidden=false;
+  $("hero").innerHTML=`<div><div class="lab">${own?"Net profit today":svc?"Money in today":"Sales today"}</div><div class="num big">${esc(money(main))}</div>
+    <div class="row" style="margin-top:8px">${yd.length?`<span class="delta ${dcls}">${diff>=0?"▲":"▼"} ${esc(money(Math.abs(diff)))} vs yesterday</span>`:`<span class="delta">${own?"Sales minus costs":"Every sale counts"}</span>`}</div></div>
+    <div class="spark" aria-label="Last 7 days">${days.map((x,i)=>`<div class="${i===6?"now":""}"><i style="height:${Math.max(3,x.v/mx*48).toFixed(0)}px"></i>${esc(parse(x.d).toLocaleDateString("en-GB",{weekday:"narrow"}))}</div>`).join("")}</div>`;
+  const s=(l,v,sub,color="")=>`<div class="card stat"><div class="mute">${l}</div><div class="num" style="${color?"color:"+color:""}">${esc(v)}</div><div class="mute" style="font-size:13px">${esc(sub)}</div></div>`;
+  const owedStat=bizType()!=="products"?s("Owed to you",money(owed),oi.length?`${plural(oi.length,"invoice","invoices")}${oi.some(d=>d.status==="overdue")?`, ${oi.filter(d=>d.status==="overdue").length} overdue`:""}`:"Nothing outstanding",oi.some(d=>d.status==="overdue")?"var(--pink)":""):"";
+  $("stats").innerHTML=own
+    ?s(svc?"Money in":"Sales",money(T.sales),svc?plural(td.filter(e=>e.type==="sale"||e.type==="income").length,"payment","payments"):plural(T.count,"sale","sales"),"var(--blue)")+s("Gross profit",money(T.gross),svc?"After materials":"After cost of items")+s("Running costs",money(T.expenses),plural(td.filter(e=>e.type==="expense").length,"expense","expenses"),"var(--pink)")+(owedStat||s("Items sold",String(T.items),T.stockSpend?`${money(T.stockSpend)} spent on stock`:"Today"))
+    :(owedStat||s("Items sold",String(T.items),plural(T.count,"sale","sales")))+s("Expenses",money(T.expenses),plural(td.filter(e=>e.type==="expense").length,"entry","entries"),"var(--pink)");
+  $("lowCard").hidden=svc;$("owedCard").hidden=bizType()==="products";
+  const ol=oi.slice().sort((a,b)=>(b.status==="overdue")-(a.status==="overdue")||(a.due||"").localeCompare(b.due||""));
+  $("owedCount").textContent=oi.length?money(owed):"";
+  $("owedList").innerHTML=ol.length?ol.slice(0,5).map(d=>`<button type="button" class="lrow" data-doc="${esc(d.id)}" style="width:100%;text-align:left;font-weight:400;border-radius:0;min-height:56px"><div><b>${esc(d.client)}</b><div class="sub">${esc(d.number)}${d.due?` · due ${esc(DocView.date(d.due))}`:""}</div></div><div style="text-align:right"><b>${esc(money(d.total-d.paid))}</b><div><span class="badge st-${esc(d.status)}">${esc(DocView.label(d.status))}</span></div></div></button>`).join("")+(ol.length>5?`<p class="mute">And ${ol.length-5} more in Clients.</p>`:"")
+    :`<p class="mute">No unpaid invoices. When you send an invoice, it shows here until it's paid.</p>`;
+  $("bestTitle").textContent=svc?"Top services today":"Best sellers today";
+  if(own&&T.uncosted)$("stats").insertAdjacentHTML("beforeend",`<div class="sample" style="grid-column:1/-1">${esc(money(T.uncosted))} of today's sales are items with no cost price, so profit is overstated. Add cost prices in Stock.</div>`);
+
+  $("lowCount").textContent=low.length?plural(low.length,"item","items"):"";
+  $("lowList").innerHTML=low.length?low.slice(0,6).map(x=>{const p=products.find(q=>q.id===x.id)||x;return `<div class="lrow"><div><b>${esc(x.name)}</b><div class="sub">${x.stock<=0?"Out of stock":`${esc(x.stock)} left`}${x.daysLeft!=null&&x.stock>0?` · about ${plural(x.daysLeft,"day","days")}`:""}${x.order?` · order ${x.order}${x.orderCost!=null?` (${esc(money(x.orderCost))})`:""}`:""}</div></div><button class="btn restock" data-restock="${esc(x.id)}">Restock</button><div class="bar"><i style="width:${fill(p).toFixed(0)}%;background:${fillColor(p)}"></i></div></div>`}).join("")+(low.length>6?`<p class="mute">And ${low.length-6} more in Stock.</p>`:"")
+    :`<p class="mute">Nothing is running low. Items show here when they reach their warning level or will run out within 3 days.</p>`;
+
+  const sold={};td.filter(e=>e.type==="sale").forEach(e=>{sold[e.item]=sold[e.item]||{q:0,v:0};sold[e.item].q+=e.qty;sold[e.item].v+=e.amount});
+  const best=Object.entries(sold).sort((a,b)=>b[1].v-a[1].v).slice(0,5),bm=best[0]?.[1].v||1;
+  $("bestList").innerHTML=best.length?best.map(([nm,v])=>`<div class="lrow"><div>${esc(nm)} <span class="mute">× ${esc(v.q)}</span></div><b>${esc(money(v.v))}</b><div class="bar"><i style="width:${(v.v/bm*100).toFixed(0)}%;background:var(--blue)"></i></div></div>`).join(""):`<p class="mute">No sales recorded yet today. Tap <b>New sale</b> to start.</p>`;
+
+  const lines=[`${settings.name||"Shutrbook"}: ${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}`,"",`Sales: ${money(T.sales)}`];
+  if(own)lines.push(`Gross profit: ${money(T.gross)}`,`Running costs: ${money(T.expenses)}`,`Net profit: ${money(T.net)}`+(yd.length?` (yesterday ${money(Y.net)})`:""));
+  else lines.push(`Expenses: ${money(T.expenses)}`);
+  if(T.stockSpend)lines.push(`Spent on new stock: ${money(T.stockSpend)}`);
+  if(best.length)lines.push(`Best sellers: ${best.slice(0,3).map(([nm,v])=>`${nm} x${v.q}`).join(", ")}`);
+  if(oi.length)lines.push(`Owed to you: ${money(owed)} on ${plural(oi.length,"invoice","invoices")}`);
+  if(low.length&&!svc)lines.push("",`Running low: ${low.map(x=>`${x.name} (${x.stock<=0?"out":x.stock+" left"})`).join(", ")}`);
+  $("sumText").textContent=lines.join("\n");
+  $("sendNote").textContent=own?(settings.ownerEmail?`Emailed to ${settings.ownerEmail} at ${String(parseInt(settings.closeHour,10)||20).padStart(2,"0")}:00 every day, with the running-low list.`:"Add the owner's email in Settings to get this every evening."):"";
+  $("sampleBar").hidden=!(entries.some(e=>e.sample)||products.some(p=>String(p.id).startsWith("sample-")));
+}
+$("quick").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;setType(b.dataset.go);go("record")});
+$("owedList").addEventListener("click",e=>{const b=e.target.closest("[data-doc]");if(b)openDoc(b.dataset.doc)});
+$("lowList").addEventListener("click",e=>{const b=e.target.closest("[data-restock]");if(!b)return;setType("stock");go("record");pickStock(b.dataset.restock)});
+
+/* record */
+let rType="sale",cart=[],cat="All",method="Cash",sfItem=null,sfMethod="Transfer",mMethod="Cash",mCat=null;
+const chipsHTML=(list,cur,attr)=>list.map(m=>`<button type="button" class="chip" data-${attr}="${esc(m)}" aria-pressed="${m===cur}">${esc(m)}</button>`).join("");
+let dLines=[],dMethod="Transfer",dLinked=false;
+function setType(t,keep){
+  if((t==="receipt"||t==="invoice")&&!keep&&dLinked)resetDoc();
+  if(t!=="receipt"&&dLinked&&!keep)resetDoc();
+  rType=t;$("recMsg").textContent="";
+  document.querySelectorAll("#recSeg [data-t]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.t===t)));
+  if(t==="stock")sfItem=null;
+  if(t==="expense"||t==="income"){mCat=null;$("mAmount").value="";$("mNote").value="";}
+  renderRecord();
+}
+$("recSeg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)setType(b.dataset.t)});
+function renderRecord(){
+  const item=rType==="sale"||rType==="stock",doc=rType==="receipt"||rType==="invoice";
+  $("pickArea").hidden=!item||(rType==="stock"&&!!sfItem);
+  $("cart").hidden=rType!=="sale"||!cart.length;
+  $("stockForm").hidden=rType!=="stock"||!sfItem;
+  $("moneyForm").hidden=item||doc;
+  $("docForm").hidden=!doc;
+  $("afterSale").hidden=!(rType==="sale"&&lastSale&&!cart.length&&hasDocs);
+  if(item&&!$("pickArea").hidden)renderTiles();
+  if(rType==="sale")renderCart();
+  if(rType==="stock"&&sfItem)renderStockForm();
+  if(doc)renderDoc();else if(!item)renderMoney();
+}
+
+/* receipts and invoices */
+function resetDoc(){
+  dLines=[];dLinked=false;["dName","dPhone","dEmail","dNote","dDisc"].forEach(i=>$(i).value="");
+  $("dDue").value=daysAhead(7);$("dVat").checked=!!profile.vat;$("dNoteWrap").hidden=true;$("dMore").hidden=false;
+}
+function renderDoc(){
+  const inv=rType==="invoice";
+  const since=daysAgo(29),used={};entries.forEach(e=>{if(e.itemId&&e.type==="sale"&&e.date>=since)used[e.itemId]=(used[e.itemId]||0)+1});
+  let pool=products.filter(p=>p.active!==false&&p.price>0);
+  if(bizType()==="services"&&pool.some(p=>p.kind==="service"))pool=pool.filter(p=>p.kind==="service");
+  pool=pool.sort((a,b)=>(a.kind==="service"?0:1)-(b.kind==="service"?0:1)||(used[b.id]||0)-(used[a.id]||0)||a.name.localeCompare(b.name)).slice(0,12);
+  $("dPick").innerHTML=pool.map(p=>`<button type="button" class="chip" data-add="${esc(p.id)}">${esc(p.name)} · ${esc(money(p.price))}</button>`).join("");
+  $("dPickLbl").hidden=!pool.length;
+  $("clientList").innerHTML=clients.map(c=>`<option value="${esc(c.name)}">`).join("");
+  $("dLines").innerHTML=(dLines.length?`<div class="dhead"><span>Description</span><span>Qty</span><span>Price (₦)</span><span></span></div>`:"")+dLines.map((l,i)=>`<div class="dline" data-i="${i}"><input data-f="name" value="${esc(l.name)}" placeholder="What was it for?" aria-label="Description, line ${i+1}" maxlength="80"><input data-f="qty" inputmode="numeric" value="${esc(l.qty)}" aria-label="Quantity, line ${i+1}"><input data-f="price" inputmode="decimal" value="${l.price?Number(l.price).toLocaleString("en-NG"):""}" placeholder="0" aria-label="Price, line ${i+1}"><button type="button" class="icon-btn" data-rm aria-label="Remove line ${i+1}"><svg class="ic"><use href="#i-x"/></svg></button></div>`).join("");
+  $("dDueWrap").hidden=!inv&&$("dNoteWrap").hidden;
+  $("dDue").parentElement.hidden=!inv;
+  $("dDisc").parentElement.hidden=inv?false:$("dNoteWrap").hidden;
+  $("dMoreDisc").hidden=inv;
+  $("dMethWrap").hidden=inv;$("dMethods").innerHTML=chipsHTML(METHODS,dMethod,"m");
+  $("dVatWrap").hidden=!profile.vat;
+  $("dLinkNote").hidden=!dLinked;
+  calcDoc();
+}
+function calcDoc(){
+  const inv=rType==="invoice",sub=dLines.reduce((a,l)=>a+(num(l.qty)||0)*num(l.price),0),disc=Math.min(sub,num($("dDisc").value));
+  const vat=profile.vat&&$("dVat").checked?Math.round((sub-disc)*0.075):0,total=sub-disc+vat;
+  $("dTotal").textContent=money(total);
+  $("dSummary").textContent=dLines.length?plural(dLines.length,"line","lines")+(vat?" incl. VAT":"")+(disc?" after discount":""):"Nothing added yet";
+  $("dSave").textContent=`${inv?"Create invoice":"Create receipt"}${total?` · ${money(total)}`:""}`;
+}
+$("dPick").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const p=products.find(x=>x.id===b.dataset.add);if(!p)return;buzz();
+  const l=dLines.find(x=>x.itemId===p.id);if(l)l.qty=(num(l.qty)||0)+1;else dLines.push({name:p.name,qty:1,price:p.price,itemId:p.id});renderDoc()});
+$("dAddLine").addEventListener("click",()=>{dLines.push({name:"",qty:1,price:"",itemId:""});renderDoc();$("dLines").querySelector(".dline:last-child [data-f=name]").focus()});
+$("dLines").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.target.closest("[data-i]");if(!f||!row)return;const l=dLines[+row.dataset.i];
+  if(f==="price"){fmtInput(e.target);l.price=num(e.target.value)}else if(f==="qty"){e.target.value=e.target.value.replace(/[^\d.]/g,"");l.qty=e.target.value}else{l.name=e.target.value;l.itemId=""}calcDoc()});
+$("dLines").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;dLines.splice(+b.closest("[data-i]").dataset.i,1);renderDoc()});
+$("dDisc").addEventListener("input",e=>{fmtInput(e.target);calcDoc()});$("dVat").addEventListener("change",calcDoc);
+$("dMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;dMethod=b.dataset.m;renderDoc()});
+$("dMore").addEventListener("click",()=>{$("dNoteWrap").hidden=false;$("dMore").hidden=true;renderDoc()});
+$("dName").addEventListener("input",()=>{const c=clients.find(x=>x.name.toLowerCase()===$("dName").value.trim().toLowerCase());if(!c)return;if(!$("dPhone").value)$("dPhone").value=c.phone||"";if(!$("dEmail").value)$("dEmail").value=c.email||""});
+$("docForm").addEventListener("submit",async e=>{
+  e.preventDefault();const inv=rType==="invoice",name=$("dName").value.trim(),email=$("dEmail").value.trim(),phone=$("dPhone").value.trim();
+  if(!name){$("recMsg").textContent="Enter the client's name.";$("dName").focus();return}
+  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$("recMsg").textContent="That email doesn't look right.";$("dEmail").focus();return}
+  const items=dLines.map(l=>({name:String(l.name).trim(),qty:num(l.qty)||1,price:num(l.price),itemId:l.itemId||""})).filter(i=>i.name&&i.price>0);
+  if(!items.length){$("recMsg").textContent="Add at least one line with a description and a price.";return}
+  busy=true;$("dSave").disabled=true;$("recMsg").textContent="Saving…";
+  try{
+    const j=await call("createDoc",{doc:{kind:inv?"invoice":"receipt",client:{name,email,phone},items,discount:num($("dDisc").value),vat:$("dVat").checked,due:inv?$("dDue").value:"",note:$("dNote").value.trim(),method:inv?"":dMethod,record:!dLinked,date:today()}});
+    if(!j.ok)throw j;
+    docs.unshift(j.doc);if(!clients.some(c=>c.name.toLowerCase()===name.toLowerCase()))clients.push({name,email,phone});
+    $("recMsg").textContent="";buzz();if(dLinked)lastSale=null;resetDoc();
+    if(!REC[bizType()].includes(rType))rType=REC[bizType()][0];
+    setType(rType);openDoc(j.doc.id,true);
+  }catch(j){$("recMsg").textContent=j&&j.error==="action"?"Your Google Sheet needs the latest update before it can make receipts and invoices.":(offline||!navigator.onLine)?"Receipts and invoices need internet. Record the sale now and make the receipt when you're back online.":"Couldn't save. Check your internet and try again."}
+  busy=false;$("dSave").disabled=false;refresh();
+});
+$("asNo").addEventListener("click",()=>{lastSale=null;renderRecord()});
+$("asYes").addEventListener("click",()=>{if(!lastSale)return;resetDoc();dLines=lastSale.lines.map(l=>({...l}));dLinked=true;dMethod=lastSale.method;setType("receipt",true);$("dName").focus()});
+
+/* document dialog */
+let curDoc=null,pdfFile=null,pMethod="Transfer";
+const docLink=d=>new URL(`doc.html?b=${encodeURIComponent(bizId)}&t=${d.token}`,location.href).href;
+const waNum=p=>{let d=String(p||"").replace(/\D/g,"");if(d.startsWith("0")&&d.length===11)d="234"+d.slice(1);return d};
+function docText(d,remind){
+  const first=String(d.client).split(" ")[0],name=profile.name||settings.name||"us",bal=d.total-d.paid,inv=d.kind==="invoice";
+  let t=inv?(remind?`Hello ${first}, this is a friendly reminder from ${name}. Invoice ${d.number} for ${money(d.total)}${d.paid?` has ${money(bal)} left to pay and`:""} ${d.status==="overdue"?"was due on":"is due on"} ${DocView.date(d.due)}.`:`Hello ${first}, here is your invoice ${d.number} from ${name} for ${money(d.total)}${d.due?`, due on ${DocView.date(d.due)}`:""}.`)
+    :`Hello ${first}, thank you for your payment. Here is your receipt ${d.number} from ${name} for ${money(d.total)}.`;
+  if(inv&&bal>0&&profile.accountNumber)t+=`\nPay by transfer to ${profile.bankName} ${profile.accountNumber} (${profile.accountName}).`;
+  return t+`\nView it here: ${docLink(d)}`;
+}
+function openDoc(id,fresh){
+  const d=docs.find(x=>x.id===id);if(!d)return;curDoc=d;pdfFile=null;
+  const K=d.kind==="invoice"?"Invoice":"Receipt";
+  $("docHead").textContent=fresh?`${K} ${d.number} is ready`:`${K} ${d.number}`;
+  $("docPaper").innerHTML=DocView.html(d,profile);
+  const open=d.kind==="invoice"&&["unpaid","part","overdue"].includes(d.status);
+  $("dPaid").hidden=!open;$("dRemind").hidden=!open||fresh;$("dVoid").hidden=!(isOwner()&&d.kind==="invoice"&&d.status!=="void"&&!d.paid);
+  $("dWa").hidden=d.status==="void";$("dSharePdf").hidden=true;
+  $("docPay").hidden=true;$("docEmailRow").hidden=true;$("docMsg").textContent="";
+  if(!$("dlgDoc").open)$("dlgDoc").showModal();
+  if(navigator.canShare&&!window.DB_DEMO)call("pdf",{id}).then(j=>{if(!j.ok||curDoc?.id!==id)return;const f=new File([Uint8Array.from(atob(j.data),c=>c.charCodeAt(0))],j.name,{type:"application/pdf"});if(navigator.canShare({files:[f]})){pdfFile=f;$("dSharePdf").hidden=false}}).catch(()=>{});
+}
+$("dWa").addEventListener("click",()=>{const d=curDoc;if(!d)return;window.open(`https://wa.me/${waNum(d.phone)}?text=${encodeURIComponent(docText(d,false))}`,"_blank","noopener");if(!d.phone)$("docMsg").textContent="No number saved for this client, so pick the chat in WhatsApp."});
+$("dRemind").addEventListener("click",()=>{const d=curDoc;if(d)window.open(`https://wa.me/${waNum(d.phone)}?text=${encodeURIComponent(docText(d,true))}`,"_blank","noopener")});
+$("dSharePdf").addEventListener("click",async()=>{if(!pdfFile)return;try{await navigator.share({files:[pdfFile],text:docText(curDoc,false)})}catch{}});
+$("dEmailBtn").addEventListener("click",()=>{$("docEmailRow").hidden=!$("docEmailRow").hidden;$("dTo").value=curDoc?.email||"";if(!$("docEmailRow").hidden)$("dTo").focus()});
+$("dSendEmail").addEventListener("click",async()=>{
+  const to=$("dTo").value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$("docMsg").textContent="Enter a valid email address.";return}
+  $("docMsg").textContent="Sending…";
+  try{const j=await call("emailDoc",{id:curDoc.id,to});if(!j.ok)throw j;$("docMsg").textContent=`Sent to ${to} with the PDF attached.`;$("docEmailRow").hidden=true}
+  catch(j){$("docMsg").textContent=j&&j.error==="server"?"Google couldn't send it. Free Gmail accounts can send about 100 emails a day.":"Couldn't send. Check your internet and try again."}
+});
+$("dPdf").addEventListener("click",async()=>{
+  const d=curDoc;$("docMsg").textContent="Making the PDF…";
+  try{const j=await call("pdf",{id:d.id});if(!j.ok)throw j;
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(j.data),c=>c.charCodeAt(0))],{type:"application/pdf"}));a.download=j.name;document.body.appendChild(a);a.click();a.remove();$("docMsg").textContent=`Saved ${j.name}.`}
+  catch(j){window.open(docLink(d),"_blank","noopener");$("docMsg").textContent=j&&j.error==="demo"?"Preview: the live app downloads the PDF here. The online copy opened instead; it has a Save as PDF button.":"Opened the online copy. Use its Save as PDF button."}
+});
+$("dPaid").addEventListener("click",()=>{const d=curDoc;$("docPay").hidden=false;$("pAmt").value=Number(d.total-d.paid).toLocaleString("en-NG");$("pMethods").innerHTML=chipsHTML(METHODS,pMethod,"m");$("pAmt").focus()});
+$("pAmt").addEventListener("input",e=>fmtInput(e.target));
+$("pMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;pMethod=b.dataset.m;$("pMethods").innerHTML=chipsHTML(METHODS,pMethod,"m")});
+$("pSave").addEventListener("click",async()=>{
+  const amt=num($("pAmt").value);if(!(amt>0)){$("docMsg").textContent="Enter the amount received.";return}
+  $("pSave").disabled=true;$("docMsg").textContent="Saving…";busy=true;
+  try{const j=await call("payDoc",{id:curDoc.id,amount:amt,method:pMethod});if(!j.ok)throw 0;
+    const i=docs.findIndex(x=>x.id===j.doc.id);docs[i]={...j.doc,total:num(j.doc.total),paid:num(j.doc.paid)};buzz();openDoc(j.doc.id);
+    $("docMsg").textContent=docs[i].status==="paid"?`Paid in full. ${money(amt)} is now in today's money in.`:`${money(amt)} saved. ${money(docs[i].total-docs[i].paid)} still to pay.`;render()}
+  catch{$("docMsg").textContent="Couldn't save the payment. Check your internet and try again."}
+  $("pSave").disabled=false;busy=false;refresh();
+});
+$("dVoid").addEventListener("click",async()=>{
+  try{const j=await call("voidDoc",{id:curDoc.id});if(!j.ok)throw 0;curDoc.status="void";$("dlgDoc").close();toast(`Invoice ${curDoc.number} cancelled.`);render();refresh()}catch{$("docMsg").textContent="Couldn't cancel it."}
+});
+
+/* clients */
+let cTab="invoices",cStat="open";
+$("cSeg").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cTab=b.dataset.c;renderClients()});
+$("cStat").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;cStat=b.dataset.s;renderClients()});
+$("cq").addEventListener("input",renderClients);
+$("newDoc").addEventListener("click",()=>{resetDoc();setType("invoice");go("record")});
+function renderClients(){
+  $("cSeg").querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.c===cTab)));
+  $("cStat").querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.s===cStat)));
+  $("cStat").hidden=cTab!=="invoices";
+  const oi=openInv(),ov=oi.filter(d=>d.status==="overdue"),m0=today().slice(0,7);
+  const got=docs.filter(d=>d.kind==="receipt"&&d.date.slice(0,7)===m0).reduce((a,d)=>a+d.total,0)+entries.filter(e=>e.category==="Invoice payment"&&e.date.slice(0,7)===m0).reduce((a,e)=>a+e.amount,0);
+  const st=(l,v,sub,c="")=>`<div><div class="mute" style="font-size:13px">${l}</div><div class="num" style="${c?"color:"+c:""}">${esc(v)}</div><div class="mute" style="font-size:12.5px">${esc(sub)}</div></div>`;
+  $("owedTot").innerHTML=st("Owed to you",money(oi.reduce((a,d)=>a+d.total-d.paid,0)),plural(oi.length,"invoice","invoices"))+st("Overdue",money(ov.reduce((a,d)=>a+d.total-d.paid,0)),plural(ov.length,"invoice","invoices"),ov.length?"var(--pink)":"")+st("Paid this month",money(got),"Receipts and payments","var(--blue)");
+  const q=$("cq").value.trim().toLowerCase();
+  let html="",n=0;
+  if(cTab==="clients"){
+    const map={};clients.forEach(c=>map[c.name.toLowerCase()]={...c,owed:0,count:0,last:""});
+    docs.filter(d=>d.status!=="void").forEach(d=>{const k=d.client.toLowerCase();map[k]=map[k]||{name:d.client,phone:d.phone,email:d.email,owed:0,count:0,last:""};map[k].count++;if(d.kind==="invoice")map[k].owed+=Math.max(0,d.total-d.paid);if(d.date>map[k].last)map[k].last=d.date});
+    const list=Object.values(map).filter(c=>!q||[c.name,c.phone,c.email].join(" ").toLowerCase().includes(q)).sort((a,b)=>b.owed-a.owed||b.last.localeCompare(a.last));n=list.length;
+    html=list.map(c=>`<div class="hrow"><button type="button" class="hmain" data-client="${esc(c.name)}"><span class="dot" style="background:var(--soft);color:var(--navy)"><svg class="ic"><use href="#i-users"/></svg></span><span class="t">${esc(c.name)}</span><span class="amt ${c.owed?"out":"neu"}">${c.owed?esc(money(c.owed)):"Paid up"}</span><span class="meta">${[c.phone,c.email,plural(c.count,"document","documents")].filter(Boolean).map(esc).join(" · ")}</span></button></div>`).join("");
+  }else{
+    let list=docs.filter(d=>d.kind===(cTab==="invoices"?"invoice":"receipt"));
+    if(cTab==="invoices")list=list.filter(d=>cStat==="all"?true:cStat==="open"?["unpaid","part","overdue"].includes(d.status):d.status===cStat);
+    if(q)list=list.filter(d=>[d.client,d.number,d.phone,d.email].join(" ").toLowerCase().includes(q));
+    n=list.length;
+    html=list.slice(0,300).map(d=>{const inv=d.kind==="invoice",bal=d.total-d.paid;return `<div class="hrow"><button type="button" class="hmain" data-doc="${esc(d.id)}"><span class="dot" style="background:${inv?"var(--soft)":"var(--pinkSoft)"};color:${inv?"var(--blue)":"var(--pink)"}"><svg class="ic"><use href="#i-doc"/></svg></span><span class="t">${esc(d.client)}</span><span class="amt">${esc(money(inv&&d.status!=="paid"&&d.status!=="void"?bal:d.total))}</span><span class="meta">${esc(d.number)} · ${esc(inv&&d.due&&d.status!=="paid"?"due "+DocView.date(d.due):DocView.date(d.date))} <span class="badge st-${esc(d.status)}">${esc(DocView.label(d.status))}</span></span></button></div>`}).join("");
+  }
+  $("clist").innerHTML=html;$("clist").parentElement&&($("clist").hidden=!n);
+  $("cEmpty").hidden=n>0;
+  $("cEmpty").textContent=q?"Nothing matches your search.":cTab==="clients"?"No clients yet. They're added when you make a receipt or invoice.":cTab==="receipts"?"No receipts yet. Tap Record, then Receipt.":cStat==="open"?"No unpaid invoices. Nice.":"No invoices here yet.";
+}
+$("clist").addEventListener("click",e=>{
+  const d=e.target.closest("[data-doc]");if(d){openDoc(d.dataset.doc);return}
+  const c=e.target.closest("[data-client]");if(c){cTab="invoices";cStat="all";$("cq").value=c.dataset.client;renderClients()}
+});
+function renderTiles(){
+  const pool=products.filter(p=>p.active!==false&&(rType==="sale"||p.kind==="product"));
+  const cats=["All",...new Set(pool.map(p=>p.category).filter(Boolean))];
+  if(!cats.includes(cat))cat="All";
+  $("catChips").innerHTML=cats.length>2?chipsHTML(cats,cat,"cat"):"";
+  $("pickHint").textContent=rType==="sale"?"Tap an item to add it to the sale. Tap again to add one more.":"Which item came in? Running-low items are first.";
+  const q=$("itemQ").value.trim().toLowerCase();
+  const since=daysAgo(13),cnt={};entries.forEach(e=>{if(e.type==="sale"&&e.itemId&&e.date>=since)cnt[e.itemId]=(cnt[e.itemId]||0)+e.qty});
+  let list=pool.filter(p=>(cat==="All"||p.category===cat)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));
+  list.sort(rType==="stock"?(a,b)=>(isLow(b)-isLow(a))||a.name.localeCompare(b.name):(a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)||a.name.localeCompare(b.name));
+  $("tiles").innerHTML=list.map(p=>{const c=cart.find(x=>x.id===p.id);return `<button type="button" class="tile${c&&rType==="sale"?" in-cart":""}" data-id="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span><span class="pr">${esc(money(rType==="stock"&&p.cost!=null?p.cost:p.price))}</span><span class="st"> ${p.kind==="service"?"· service":p.stock==null?"":"· "+esc(p.stock)+" left"}</span> ${stockBadge(p)}</span>${c&&rType==="sale"?`<span class="qb">${c.qty}</span>`:""}</button>`}).join("");
+  $("tilesEmpty").hidden=list.length>0;
+  $("tilesEmpty").textContent=!pool.length?(isOwner()?"No items yet. Add your items in Stock first.":"No items yet. Ask the owner to add items."):`No item matches "${$("itemQ").value}".`;
+}
+$("itemQ").addEventListener("input",renderTiles);
+$("catChips").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;renderTiles()});
+$("tiles").addEventListener("click",e=>{
+  const b=e.target.closest(".tile");if(!b)return;buzz();
+  if(rType==="stock"){pickStock(b.dataset.id);return}
+  const p=products.find(x=>x.id===b.dataset.id);if(!p)return;
+  const c=cart.find(x=>x.id===p.id);if(c)c.qty++;else cart.push({id:p.id,qty:1,price:p.price});
+  renderRecord();
+});
+function renderCart(){
+  if(!cart.length){$("cart").hidden=true;return}
+  $("cart").hidden=false;
+  $("clines").innerHTML=cart.map(c=>{const p=products.find(x=>x.id===c.id)||{};return `<div class="cline" data-line="${esc(c.id)}"><div><div class="nm">${esc(p.name)}</div><div class="sub">${esc(money(c.price))} each${c.price!==p.price?` <span class="badge b-low">changed</span>`:""}</div></div><div class="qty"><button type="button" data-dec aria-label="One less ${esc(p.name)}">−</button><input inputmode="numeric" value="${c.qty}" data-q aria-label="Quantity of ${esc(p.name)}"><button type="button" data-inc aria-label="One more ${esc(p.name)}">+</button></div><b class="num" style="min-width:84px;text-align:right">${esc(money(c.qty*c.price))}</b></div>`}).join("");
+  const n=cart.reduce((a,c)=>a+c.qty,0),total=cart.reduce((a,c)=>a+c.qty*c.price,0);
+  $("cartCount").textContent=plural(n,"item","items");$("cartTotal").textContent=money(total);
+  $("cartSave").textContent=`Record sale · ${money(total)}`;
+  $("cartMethods").innerHTML=chipsHTML(METHODS,method,"m");
+  const over=cart.filter(c=>{const p=products.find(x=>x.id===c.id);return p&&p.kind==="product"&&p.stock!=null&&c.qty>p.stock});
+  $("cartWarn").hidden=!over.length;
+  if(over.length)$("cartWarn").textContent=`More than the app shows in stock for ${over.map(c=>products.find(x=>x.id===c.id).name).join(", ")}. You can still record it; the owner should recount.`;
+}
+$("clines").addEventListener("click",e=>{
+  const line=e.target.closest("[data-line]");if(!line)return;const c=cart.find(x=>x.id===line.dataset.line);if(!c)return;
+  if(e.target.closest("[data-inc]"))c.qty++;
+  else if(e.target.closest("[data-dec]")){c.qty--;if(c.qty<=0)cart=cart.filter(x=>x!==c)}
+  else return;
+  buzz();renderRecord();
+});
+$("clines").addEventListener("change",e=>{const inp=e.target.closest("[data-q]");if(!inp)return;const c=cart.find(x=>x.id===inp.closest("[data-line]").dataset.line);const q=Math.round(num(inp.value));if(q>0)c.qty=q;else cart=cart.filter(x=>x!==c);renderRecord()});
+$("cartMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;method=b.dataset.m;renderCart()});
+$("cartClear").addEventListener("click",()=>{cart=[];renderRecord()});
+$("cartSave").addEventListener("click",async()=>{
+  if(!cart.length)return;
+  const b=$("cartSave"),lines=cart.slice(),ids=[];let queued=false;busy=true;b.disabled=true;
+  for(const c of lines){
+    b.textContent=lines.length>1?`Saving ${ids.length+1} of ${lines.length}…`:"Saving…";
+    try{const entry={type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:""};const j=await addEntry(entry);if(!j.ok)throw 0;ids.push(j.id);
+      if(j.queued){queued=true;pendingEntry(entry)}
+      else{const p=products.find(x=>x.id===c.id);entries.unshift({type:"sale",itemId:c.id,qty:c.qty,amount:c.qty*c.price,method,date:today(),note:"",id:j.id,by:me.name,createdAt:new Date().toISOString(),item:p?.name||"",category:"Sales",unitCost:p?.cost??null});
+      if(p&&p.kind==="product"&&p.stock!=null)p.stock-=c.qty}
+      cart=cart.filter(x=>x!==c);
+    }catch{break}
+  }
+  busy=false;b.disabled=false;buzz();
+  const total=lines.filter((_,i)=>i<ids.length).reduce((a,c)=>a+c.qty*c.price,0);
+  if(ids.length===lines.length&&hasDocs)lastSale={method,lines:lines.map(c=>{const p=products.find(x=>x.id===c.id)||{};return{name:p.name||"Item",qty:c.qty,price:c.price,itemId:c.id}})};
+  if(ids.length===lines.length)toast(queued?`Sale of ${money(total)} saved on this phone. It will upload when you're back online.`:`Sale saved: ${money(total)}`,()=>undoEntries(ids,"Sale removed."));
+  else{toast(ids.length?`Saved ${ids.length} of ${lines.length} items. Tap Record sale to try the rest.`:"Couldn't save. Check your internet and try again.")}
+  renderRecord();refresh();
+});
+
+function pickStock(id){
+  sfItem=id;const p=products.find(x=>x.id===id);
+  $("sfQty").value="1";$("sfPaid").value=p?.cost?Number(p.cost).toLocaleString("en-NG"):"";
+  renderRecord();
+}
+function renderStockForm(){
+  const p=products.find(x=>x.id===sfItem)||{};
+  $("sfName").textContent=p.name||"";$("sfMeta").textContent=`${p.stock??0} ${p.unit||""} in stock now`;
+  $("sfMethods").innerHTML=chipsHTML(METHODS,sfMethod,"m");
+  const q=Math.max(0,Math.round(num($("sfQty").value))),paid=num($("sfPaid").value);
+  $("sfEach").textContent=q&&paid?`That's ${money(paid/q)} each.`:"What you paid for all of them.";
+}
+const sfQ=d=>{const p=products.find(x=>x.id===sfItem);const q=Math.max(1,Math.round(num($("sfQty").value))+d);$("sfQty").value=q;if(p?.cost)$("sfPaid").value=Number(p.cost*q).toLocaleString("en-NG");renderStockForm()};
+$("sfMinus").addEventListener("click",()=>sfQ(-1));$("sfPlus").addEventListener("click",()=>sfQ(1));
+$("sfQty").addEventListener("input",()=>{$("sfQty").value=$("sfQty").value.replace(/\D/g,"");sfQ(0)});
+$("sfPaid").addEventListener("input",e=>{fmtInput(e.target);renderStockForm()});
+$("sfMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;sfMethod=b.dataset.m;renderStockForm()});
+$("sfChange").addEventListener("click",()=>{sfItem=null;renderRecord()});
+$("stockForm").addEventListener("submit",async e=>{
+  e.preventDefault();const q=Math.round(num($("sfQty").value)),paid=num($("sfPaid").value),p=products.find(x=>x.id===sfItem);
+  if(!(q>0)){$("recMsg").textContent="Enter how many came in.";return}
+  if(!(paid>0)){$("recMsg").textContent="Enter what you paid.";$("sfPaid").focus();return}
+  busy=true;$("recMsg").textContent="Saving…";
+  try{const entry={type:"stock",itemId:sfItem,qty:q,unitCost:paid/q,amount:paid,method:sfMethod,date:today(),note:""};const j=await addEntry(entry);if(!j.ok)throw 0;
+    if(j.queued)pendingEntry(entry);
+    $("recMsg").textContent="";buzz();toast(j.queued?`${q} × ${p?.name} saved on this phone. It will upload when you're back online.`:`${q} × ${p?.name} added to stock`,()=>undoEntries([j.id],"Removed."));
+    sfItem=null;renderRecord();}
+  catch{$("recMsg").textContent="Couldn't save. Check your internet and try again."}
+  busy=false;refresh();
+});
+
+function renderMoney(){
+  const exp=rType==="expense",cats=exp?EXP:INC;
+  $("mLabel").textContent=exp?"How much was spent? (₦)":"How much came in? (₦)";
+  $("mCats").innerHTML=chipsHTML(cats,mCat,"c");
+  $("mMethods").innerHTML=chipsHTML(METHODS,mMethod,"m");
+  $("mSave").textContent=exp?"Record expense":"Record money in";
+}
+$("mAmount").addEventListener("input",e=>fmtInput(e.target));
+$("mCats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;mCat=b.dataset.c;renderMoney()});
+$("mMethods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;mMethod=b.dataset.m;renderMoney()});
+$("mMore").addEventListener("click",()=>{$("mExtra").hidden=false;$("mMore").hidden=true});
+$("mDate").value=today();
+$("moneyForm").addEventListener("submit",async e=>{
+  e.preventDefault();const amt=num($("mAmount").value);
+  if(!(amt>0)){$("recMsg").textContent="Enter an amount above zero.";$("mAmount").focus();return}
+  if(!mCat){$("recMsg").textContent="Pick a category.";return}
+  busy=true;$("recMsg").textContent="Saving…";
+  try{const entry={type:rType,amount:amt,category:mCat,method:mMethod,note:$("mNote").value.trim(),date:$("mDate").value||today()};const j=await addEntry(entry);if(!j.ok)throw 0;
+    if(j.queued)pendingEntry(entry);
+    $("recMsg").textContent="";buzz();toast(`${rType==="expense"?"Expense":"Money in"} of ${money(amt)} saved${j.queued?" on this phone. It will upload when you're back online.":"."}`,()=>undoEntries([j.id],"Removed."));
+    $("mAmount").value="";$("mNote").value="";mCat=null;renderMoney();}
+  catch{$("recMsg").textContent="Couldn't save. Check your internet and try again."}
+  busy=false;refresh();
+});
+
+/* stock */
+let pFilter="all";
+$("pFilter").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;pFilter=b.dataset.f;$("pFilter").querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderStock()});
+$("pq").addEventListener("input",renderStock);
+function renderStock(){
+  const q=$("pq").value.trim().toLowerCase();
+  let list=products.filter(p=>p.active!==false);
+  if(pFilter==="low")list=list.filter(isLow);
+  if(pFilter==="service")list=list.filter(p=>p.kind==="service");
+  if(countMode)list=list.filter(p=>p.kind==="product");
+  if(q)list=list.filter(p=>(p.name+" "+p.category).toLowerCase().includes(q));
+  const rank=p=>p.kind==="service"?3:p.stock!=null&&p.stock<=0?0:isLow(p)?1:2;
+  list.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+  const svcOnly=bizType()==="services";$("pFilter").hidden=svcOnly;$("countBtn").hidden=svcOnly;$("pq").placeholder=svcOnly?"Search services":"Search stock";
+  const noCost=isOwner()?products.filter(p=>p.active!==false&&p.cost==null&&p.kind==="product"):[];
+  $("noCost").hidden=!noCost.length||countMode;
+  if(noCost.length)$("noCostText").textContent=`${plural(noCost.length,"item has","items have")} no cost price, so profit can't be worked out for ${noCost.length===1?"it":"them"}: ${noCost.slice(0,3).map(p=>p.name).join(", ")}${noCost.length>3?" and more":""}. Tap an item to add one.`;
+  $("countBar").hidden=!countMode;$("ownerTools").hidden=!isOwner()||countMode;$("addItem").hidden=!(view==="stock"&&isOwner()&&!countMode);
+  $("plist").innerHTML=list.map(p=>{
+    const mg=isOwner()&&p.cost!=null&&p.price?Math.round((p.price-p.cost)/p.price*100):null;
+    const meta=[money(p.price)+(p.unit?" / "+p.unit:""),isOwner()&&p.cost!=null?`cost ${money(p.cost)}`:"",mg!=null?`${mg}% margin`:"",p.category].filter(Boolean).map(esc).join(" · ");
+    const right=countMode?`<span class="count"><input inputmode="numeric" data-c="${esc(p.id)}" value="${esc(p.stock??0)}" aria-label="Counted ${esc(p.name)}"></span>`
+      :p.kind==="service"?`<span class="q"><small>Service</small></span>`:`<span class="q"><span class="num">${esc(p.stock??"–")}</span><small>${esc(p.unit||"in stock")}</small></span>`;
+    const tag=countMode||!isOwner()?"div":"button";
+    return `<${tag} class="prow" ${tag==="button"?`type="button" data-id="${esc(p.id)}"`:""}><span><span class="nm">${esc(p.name)}</span> ${stockBadge(p)}<div class="meta">${meta}</div></span>${right}${p.kind==="product"&&!countMode?`<span class="bar"><i style="width:${fill(p).toFixed(0)}%;background:${fillColor(p)}"></i></span>`:""}</${tag}>`;
+  }).join("");
+  $("pEmpty").hidden=list.length>0;
+  $("pEmpty").textContent=products.length?"No items match.":isOwner()?"No items yet. Tap Add item or Import a list.":"No items yet. Ask the owner to add them.";
+}
+$("plist").addEventListener("click",e=>{const b=e.target.closest(".prow[data-id]");if(b)openItem(b.dataset.id)});
+
+let kind="product",editId=null;
+$("kindSeg").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;kind=b.dataset.k;syncKind()});
+function syncKind(){
+  $("kindSeg").querySelectorAll("[data-k]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.k===kind)));
+  $("stockFields").hidden=kind==="service";$("iCostLbl").textContent=kind==="service"?"Materials cost per job (₦)":"Cost price (₦)";
+  $("iStockWrap").hidden=!!editId;
+  $("iHint").textContent=editId&&kind==="product"?"To change the stock number, use Count stock or record a Stock in.":"";
+}
+const showMargin=()=>{const c=num($("iCost").value),p=num($("iPrice").value);$("iMargin").textContent=c&&p?`Profit per ${$("iUnit").value||"unit"}: ${money(p-c)} (${Math.round((p-c)/p*100)}%)`:""};
+["iCost","iPrice"].forEach(id=>$(id).addEventListener("input",e=>{fmtInput(e.target);showMargin()}));
+$("iUnit").addEventListener("input",showMargin);
+function openItem(id){
+  editId=id||null;const p=products.find(x=>x.id===id)||{};
+  kind=p.kind||(bizType()==="services"?"service":"product");$("itemTitle").textContent=id?"Edit item":bizType()==="services"?"Add service":"Add item";
+  $("iName").value=p.name||"";$("iPrice").value=p.price?Number(p.price).toLocaleString("en-NG"):"";$("iCost").value=p.cost!=null?Number(p.cost).toLocaleString("en-NG"):"";
+  $("iStock").value=p.stock??"";$("iReorder").value=p.reorder??"";$("iUnit").value=p.unit||"";$("iCat").value=p.category||"";
+  $("catList").innerHTML=[...new Set(products.map(x=>x.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");
+  $("iArchive").hidden=!id;syncKind();showMargin();$("dlgItem").showModal();
+}
+$("addItem").addEventListener("click",()=>openItem(null));
+async function saveItem(extra={}){
+  const product={id:editId,kind,name:$("iName").value.trim(),price:num($("iPrice").value),cost:$("iCost").value===""?"":num($("iCost").value),stock:$("iStock").value===""?"":num($("iStock").value),reorder:$("iReorder").value===""?"":num($("iReorder").value),unit:$("iUnit").value.trim(),category:$("iCat").value.trim(),...extra};
+  if(!product.name){$("iName").focus();return}
+  try{const j=await call("saveProduct",{product});if(!j.ok)throw j;$("dlgItem").close();toast(extra.active===false?"Item hidden.":"Item saved.");refresh()}
+  catch(j){toast(j&&j.error==="action"?"Your Google Sheet is still running version 1. Paste the new Code.gs, run setup, then deploy a New version.":j&&j.error==="forbidden"?"Only the owner can add items.":j&&j.error==="name"?"Give the item a name.":j&&j.error==="server"?`The Google Sheet reported an error: ${String(j.detail||"").slice(0,120)}`:"Couldn't save. Check your internet and try again.")}
+}
+$("itemForm").addEventListener("submit",e=>{e.preventDefault();saveItem()});
+$("iArchive").addEventListener("click",()=>saveItem({active:false}));
+$("importBtn").addEventListener("click",()=>{$("importMsg").textContent="";$("dlgImport").showModal()});
+$("importForm").addEventListener("submit",async e=>{
+  e.preventDefault();const text=$("importText").value.trim();if(!text)return;
+  $("importMsg").textContent="Importing…";
+  try{const j=await call("importProducts",{text});if(!j.ok)throw 0;$("importMsg").textContent=`Done: ${j.added} added, ${j.updated} updated.`;$("importText").value="";refresh()}catch{$("importMsg").textContent="Couldn't import. Check the format and try again."}
+});
+$("countBtn").addEventListener("click",()=>{countMode=true;pFilter="all";$("pFilter").querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f==="all")));renderStock()});
+$("countCancel").addEventListener("click",()=>{countMode=false;renderStock()});
+$("countSave").addEventListener("click",async e=>{
+  const changes=[...document.querySelectorAll("[data-c]")].map(i=>({id:i.dataset.c,counted:Math.round(num(i.value))})).filter(c=>{const p=products.find(x=>x.id===c.id);return p&&c.counted!==(p.stock??0)});
+  if(!changes.length){countMode=false;renderStock();toast("No changes to save.");return}
+  const b=e.currentTarget;b.disabled=true;busy=true;let done=0;
+  for(const c of changes){b.textContent=`Saving ${done+1} of ${changes.length}…`;try{const j=await call("add",{entry:{type:"adjust",itemId:c.id,counted:c.counted,method:"",note:"Stock count"}});if(j.ok)done++}catch{}}
+  busy=false;b.disabled=false;b.textContent="Save counts";countMode=false;
+  toast(done===changes.length?`Stock count saved for ${plural(done,"item","items")}.`:`Saved ${done} of ${changes.length}. Try the rest again.`);refresh();
+});
+
+/* history */
+let period="today",openRow=null;
+$("hPeriod").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;period=b.dataset.p;$("hPeriod").querySelectorAll("[data-p]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderHistory()});
+$("hType").addEventListener("change",renderHistory);$("hq").addEventListener("input",renderHistory);
+const inPeriod=e=>period==="today"?e.date===today():period==="week"?e.date>=daysAgo(6):period==="month"?e.date.slice(0,7)===today().slice(0,7):true;
+const TL={sale:"Sale",expense:"Expense",stock:"Stock in",income:"Money in",adjust:"Stock count"};
+const TI={sale:["i-cart","var(--pinkSoft)","var(--pink)"],expense:["i-out","var(--soft)","var(--ink)"],stock:["i-truck","var(--amberSoft)","var(--amber)"],income:["i-in","var(--soft)","var(--blue)"],adjust:["i-box","var(--soft)","var(--mute)"]};
+function hList(){
+  const ft=$("hType").value,q=$("hq").value.trim().toLowerCase();
+  return entries.filter(inPeriod).filter(e=>!ft||e.type===ft).filter(e=>!q||[e.item,e.category,e.note,e.method,e.by].join(" ").toLowerCase().includes(q)).sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
+}
+function renderHistory(){
+  const list=hList(),T=totals(list);
+  const st=(l,v,c="")=>`<div><div class="mute" style="font-size:13px">${l}</div><div class="num" style="${c?"color:"+c:""}">${esc(v)}</div></div>`;
+  $("pTot").innerHTML=st("Sales",money(T.sales),"var(--blue)")+st("Expenses",money(T.expenses),"var(--pink)")+(isOwner()?st("Net profit",money(T.net)):"")+st("Entries",String(list.length));
+  const byDay={};list.slice(0,600).forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
+  $("hlist").innerHTML=Object.entries(byDay).map(([d,rows])=>{const t=totals(rows);return `<div class="day"><div class="dayhead"><span>${esc(nice(d))}</span><span>${esc(money(t.sales))} in · ${esc(money(t.expenses))} out</span></div><div class="card" style="padding:0 14px">${rows.map(e=>{
+    const title=e.item?`${e.item}${e.qty?` × ${Math.abs(e.qty)}`:""}`:e.category;
+    const cls=e.type==="sale"||e.type==="income"?"in":e.type==="adjust"?"neu":"out";
+    const amt=e.type==="adjust"?`${e.qty>0?"+":""}${e.qty}`:`${cls==="in"?"+":"−"}${money(e.amount)}`;
+    const [ic,bg,fg]=TI[e.type];const can=isOwner()||e.by===me.name;
+    return `<div class="hrow"><button type="button" class="hmain" data-row="${esc(e.id)}" aria-expanded="${openRow===e.id}"><span class="dot" style="background:${bg};color:${fg}"><svg class="ic"><use href="#${ic}"/></svg></span><span class="t">${esc(title)}</span><span class="amt ${cls}">${esc(amt)}</span><span class="meta">${e.pending?'<b class="pend">Waiting to upload</b> · ':""}${[TL[e.type],e.method,e.by,e.note].filter(Boolean).map(esc).join(" · ")}</span></button>${openRow===e.id?`<div class="hact">${can?`<button type="button" class="btn" data-del="${esc(e.id)}" style="color:var(--pink)">Delete entry</button>`:`<span class="mute">Only the owner or ${esc(e.by)} can delete this.</span>`}</div>`:""}</div>`;
+  }).join("")}</div></div>`}).join("");
+  $("hEmpty").hidden=list.length>0;
+}
+$("hlist").addEventListener("click",async ev=>{
+  const del=ev.target.closest("[data-del]");
+  if(del){
+    ev.stopPropagation();const e=entries.find(x=>x.id===del.dataset.del);if(!e)return;
+    if(e.pending){dropQueued([e.id]);openRow=null;renderHistory();toast(`Deleted ${TL[e.type].toLowerCase()}${e.item?` of ${e.item}`:` of ${money(e.amount)}`}. It was never uploaded.`);return}
+    busy=true;
+    try{const j=await call("delete",{id:e.id});if(!j.ok)throw 0;entries=entries.filter(x=>x.id!==e.id);openRow=null;renderHistory();
+      toast(`Deleted ${TL[e.type].toLowerCase()}${e.item?` of ${e.item}`:` of ${money(e.amount)}`}.`,j.restore?async()=>{try{await call("restore",{row:j.restore});refresh()}catch{toast("Couldn't restore it.")}}:null)}
+    catch{toast("Couldn't delete that entry.")}
+    busy=false;refresh();return;
+  }
+  const r=ev.target.closest("[data-row]");if(!r)return;openRow=openRow===r.dataset.row?null:r.dataset.row;renderHistory();
+});
+
+/* misc */
+const copy=async(text,btn,label)=>{try{await navigator.clipboard.writeText(text);btn.textContent="Copied"}catch{btn.textContent="Copy failed"}setTimeout(()=>btn.textContent=label,1600)};
+$("copySum").addEventListener("click",e=>copy($("sumText").textContent,e.currentTarget,"Copy summary"));
+$("copyCsv").addEventListener("click",e=>{
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Date","Type","Item","Qty","Category","Amount","Paid by","Note","Recorded by"],...hList().reverse().map(x=>[x.date,TL[x.type],x.item,x.qty||"",x.category,x.amount,x.method,x.note,x.by])];
+  copy(rows.map(r=>r.map(q).join(",")).join("\n"),e.currentTarget,"Copy as CSV (for Excel)");
+});
+$("sendNow").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent="Sending…";
+  try{const j=await call("sendNow");b.textContent=j.ok&&j.sent?"Sent":"Add an email in Settings"}catch{b.textContent="Couldn't send"}
+  setTimeout(()=>{b.textContent="Email it now";b.disabled=false},2500);
+});
+$("clearSample").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent="Removing…";
+  try{await call("clearSample");await refresh();toast("Sample data removed.")}catch{toast("Couldn't remove it.")}
+  b.disabled=false;b.textContent="Remove sample data";
+});
+$("sHour").innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${String(h).padStart(2,"0")}:00</option>`).join("");
+let sTypeV="products",logoNew;
+const showLogo=u=>{$("logoPv").innerHTML=u?`<img src="${esc(u)}" alt="Your logo">`:"No logo yet";$("logoDel").hidden=!u;$("logoPick").textContent=u?"Change logo":"Upload logo"};
+const syncSType=()=>$("sType").querySelectorAll("[data-bt]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bt===sTypeV)));
+$("sType").addEventListener("click",e=>{const b=e.target.closest("[data-bt]");if(!b)return;sTypeV=b.dataset.bt;syncSType()});
+$("logoPick").addEventListener("click",()=>$("logoFile").click());
+$("logoDel").addEventListener("click",()=>{logoNew="";showLogo("")});
+$("logoFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;$("logoMsg").textContent="Preparing…";
+  try{const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+    let out="";for(const k of [1,.8,.6,.45]){const sc=Math.min(1,360/img.width,140/img.height)*k,c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/png");
+      if(out.length>45000){x.globalCompositeOperation="destination-over";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);out=c.toDataURL("image/jpeg",.85)}if(out.length<=45000)break}
+    if(out.length>45000)throw 0;logoNew=out;showLogo(out);$("logoMsg").textContent="Looks good. Tap Save to keep it."}
+  catch{$("logoMsg").textContent="Couldn't read that image. Try a PNG or JPG."}
+});
+$("settingsBtn").addEventListener("click",()=>{
+  sTypeV=profile.type||"products";syncSType();logoNew=undefined;showLogo(profile.logo||"");$("logoMsg").textContent="A PNG or JPG. It's shrunk to fit, so any size works.";
+  $("sTypeWrap").hidden=!hasDocs;$("sDocs").hidden=!hasDocs;
+  [["sAddr","address"],["sPhone","phone"],["sBizEmail","email"],["sBank","bankName"],["sAcct","accountNumber"],["sAcctName","accountName"],["sFooter","footer"]].forEach(([i,k])=>$(i).value=profile[k]||"");$("sVat").checked=!!profile.vat;
+  $("sName").value=settings.name||"";$("sEmail").value=settings.ownerEmail||"";$("sHour").value=String(parseInt(settings.closeHour,10)||20);
+  $("staffLink").value=`${location.origin}${location.pathname}?b=${bizId}`;$("dlgSet").showModal();
+});
+$("copyLink").addEventListener("click",e=>copy($("staffLink").value,e.currentTarget,"Copy"));
+$("setForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const v={name:$("sName").value.trim(),ownerEmail:$("sEmail").value.trim(),closeHour:$("sHour").value};
+  if(hasDocs){Object.assign(v,{type:sTypeV,address:$("sAddr").value.trim(),phone:$("sPhone").value.trim(),bizEmail:$("sBizEmail").value.trim(),bankName:$("sBank").value.trim(),accountNumber:$("sAcct").value.trim(),accountName:$("sAcctName").value.trim(),footer:$("sFooter").value.trim(),vat:$("sVat").checked});if(logoNew!==undefined)v.logo=logoNew}
+  try{const j=await call("settings",{settings:v});if(!j.ok)throw j;$("dlgSet").close();toast("Settings saved.");
+    if(hasDocs){Object.assign(profile,{type:v.type,address:v.address,phone:v.phone,email:v.bizEmail,bankName:v.bankName,accountNumber:v.accountNumber,accountName:v.accountName,footer:v.footer,vat:v.vat});if(v.logo!==undefined)profile.logo=v.logo;applyLayout();render()}
+    refresh()}
+  catch(j){toast(j&&j.error==="logo"?"That logo is too large. Try a smaller image.":"Couldn't save settings.")}
+});
+$("dlgType").addEventListener("cancel",e=>e.preventDefault());
+$("dlgType").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-bt]");if(!b)return;const t=b.dataset.bt;
+  $("dlgType").querySelectorAll("[data-bt]").forEach(x=>x.disabled=true);
+  try{const j=await call("settings",{settings:{type:t}});if(!j.ok)throw 0;profile.type=t;$("dlgType").close();setTimeout(refresh,300);applyLayout();resetDoc();go("today");
+    toast(t==="products"?"Set up for products.":t==="services"?"Set up for services. Add your logo and bank details in Settings.":"Set up for products and services.")}
+  catch{toast("Couldn't save. Check your internet and try again.")}
+  $("dlgType").querySelectorAll("[data-bt]").forEach(x=>x.disabled=false);
+});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+
+let deferred=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!standalone)$("installBtn").hidden=false});
+$("installBtn").addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$("installBtn").hidden=true});
+window.addEventListener("appinstalled",()=>$("installBtn").hidden=true);
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$("iosHint").hidden=false;
+if("serviceWorker" in navigator&&!window.DB_DEMO)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+resetDoc();setType("sale");
+if(!bizId)show("connect");
+else if(!pin)startLogin();
+else{show("app");call("list").then(j=>{if(j.ok){load(j);go(store.get("db_view")||"today")}else{store.set("db_pin",null);startLogin()}}).then(async()=>{if(await flush())refresh()}).catch(async()=>{const c=await readCache();if(c){load(c.j,true);go(store.get("db_view")||"today");offlineNote(c.at)}else status("You're offline. Connect to the internet to load the books.")})}
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Daily books rollout: push the back end in ./backend to every client in clients.json,
+ * Shutrbook rollout: push the back end in ./backend to every client in clients.json,
  * redeploy each client's existing web app (same link), then check it reports the new version.
  *
  *   node rollout.mjs                   update every client (test clients first)
@@ -62,7 +62,7 @@ function clasp(cwd, cmd) {
 }
 
 async function main() {
-  console.log(`\nDaily books back end ${VERSION}. ${clients.length} client(s).\n`);
+  console.log(`\nShutrbook back end ${VERSION}. ${clients.length} client(s).\n`);
 
   if (CHECK) {
     for (const c of clients) { const v = await liveVersion(c); console.log(`${v.version === VERSION ? 'OK     ' : 'BEHIND '} ${c.name.padEnd(28)} ${v.version}${v.business ? '  (' + v.business + ')' : ''}`); }
@@ -99,7 +99,7 @@ async function main() {
       log('    pushing code…');
       clasp(dir, 'push --force');
       log('    redeploying the existing web app (same link)…');
-      clasp(dir, `create-deployment --deploymentId ${c.deploymentId} --description "Daily books ${VERSION}"`);
+      clasp(dir, `create-deployment --deploymentId ${c.deploymentId} --description "Shutrbook ${VERSION}"`);
       let after = await liveVersion(c);
       for (let i = 0; i < 4 && after.version !== VERSION; i++) { await sleep(5000); after = await liveVersion(c); }
       if (after.version !== VERSION) throw new Error(`deployed, but the web app still reports ${after.version}`);
