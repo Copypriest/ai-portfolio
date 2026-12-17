@@ -17,10 +17,10 @@ a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-r
 <svg width="64" height="64" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="58" fill="#fff"/><g transform="translate(35.84 35.84) scale(.72)"><path fill-rule="evenodd" fill="#0b1f4b" d="M80 28H176A52 52 0 0 1 228 80V176A52 52 0 0 1 176 228H80A52 52 0 0 1 28 176V80A52 52 0 0 1 80 28Z M84 80H228V104H84Z M28 152H172V176H28Z"/></g></svg>
 <h1>Shutrbook has moved</h1>
 <p>Taking you to the new address…</p>
-<a id="go" href="https://shutrbook.netlify.app/">Open Shutrbook</a>
+<a id="go" href="https://app.shutrbook.store/">Open Shutrbook</a>
 </main>
 <script>
-const to="https://shutrbook.netlify.app/"+location.search;
+const to="https://app.shutrbook.store/"+location.search;
 document.getElementById("go").href=to;
 if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 setTimeout(()=>location.replace(to),1200);
